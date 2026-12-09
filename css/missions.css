@@ -1,0 +1,842 @@
+/* =========================================================================
+   ETAPAS B & D — QUADRO ELÉTRICO FÍSICO NR-12 & CLP PASSO A PASSO (1 POR VEZ)
+   ========================================================================= */
+
+.mission-workspace {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px 24px 72px;
+}
+
+.mission-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mission-pills {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.m-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: rgba(10, 17, 30, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-500);
+}
+
+.m-pill .num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--bg-800);
+  color: var(--text-300);
+}
+
+.m-pill.active {
+  border-color: var(--accent-blue);
+  color: var(--text-100);
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+}
+
+.m-pill.active .num {
+  background: var(--accent-blue);
+  color: #06101e;
+}
+
+.m-pill.done {
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #a7f3d0;
+}
+
+.m-pill.done .num {
+  background: var(--accent-green);
+  color: #06101e;
+}
+
+.lab-board {
+  background: rgba(10, 17, 31, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+.board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  margin-bottom: 20px;
+}
+
+.board-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-100);
+}
+
+.board-sub {
+  font-size: 0.92rem;
+  color: var(--text-300);
+  margin-top: 4px;
+}
+
+.tag-code {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.board-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+/* =========================================================================
+   MISSÃO 1 — QUADRO ELÉTRICO INDUSTRIAL INTERATIVO (CHAPA + TRILHO DIN + CLP)
+   ========================================================================= */
+.cabinet-frame {
+  position: relative;
+  background: linear-gradient(145deg, #162033 0%, #0d1422 100%);
+  border: 2px solid #33486b;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.65), 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Parafusos metálicos nos 4 cantos do quadro elétrico */
+.cabinet-bolt {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #94a3b8, #334155);
+  border: 1px solid #1e293b;
+}
+.cabinet-bolt.tl { top: 10px; left: 10px; }
+.cabinet-bolt.tr { top: 10px; right: 10px; }
+.cabinet-bolt.bl { bottom: 10px; left: 10px; }
+.cabinet-bolt.br { bottom: 10px; right: 10px; }
+
+.cabinet-step-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: rgba(6, 11, 20, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  font-size: 0.88rem;
+}
+
+.cabinet-step-hint strong {
+  color: #7dd3fc;
+}
+
+.cabinet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.15fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+/* Módulos físicos clicáveis na porta/trilho do quadro */
+.hw-module {
+  position: relative;
+  background: linear-gradient(180deg, #111a2b 0%, #0a101c 100%);
+  border: 1.5px solid #2b3e5e;
+  border-radius: 14px;
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.16s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hw-module:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-blue);
+}
+
+.hw-module.next-target {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 0 24px rgba(56, 189, 248, 0.22);
+}
+
+.hw-module.energized {
+  border-color: #10b981;
+  box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.12), 0 0 18px rgba(16, 185, 129, 0.18);
+}
+
+.hw-module.shake-deny {
+  animation: hwDeny 0.35s ease;
+}
+
+@keyframes hwDeny {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.hw-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #93c5fd;
+  background: rgba(30, 58, 138, 0.35);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.hw-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-100);
+  line-height: 1.25;
+}
+
+.hw-action-lbl {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  width: 100%;
+}
+
+.hw-module.energized .hw-action-lbl {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+/* 1. Visual Físico: Botão Cogumelo Vermelho em Base Amarela NR-12 */
+.estop-plate {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #facc15 45%, #ca8a04 100%);
+  border: 3px solid #713f12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.estop-head {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 60%, #7f1d1d 100%);
+  border: 2px solid #450a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 900;
+  font-size: 1.15rem;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.estop-head.pressed {
+  transform: scale(0.86) rotate(-35deg);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65);
+}
+
+.estop-head.released {
+  transform: scale(1.04) rotate(0deg);
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* 2. Visual Físico: Dispositivo de Campo (Grade / Válvula / Relé Térmico) */
+.field-widget {
+  width: 92px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 3. Visual Físico: Chave Seccionadora Rotativa (0 -> I) */
+.rotary-base {
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #facc15, #eab308);
+  border: 3px solid #854d0e;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.rotary-mark-0 {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #422006;
+}
+
+.rotary-mark-1 {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #14532d;
+}
+
+.rotary-knob {
+  width: 56px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ef4444, #991b1b);
+  border: 2px solid #450a0a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.rotary-knob.off {
+  transform: rotate(0deg); /* horizontal aponta p/ 0 */
+}
+
+.rotary-knob.on {
+  transform: rotate(90deg); /* vertical aponta p/ I */
+}
+
+/* 4. Visual Físico: Relé de Segurança NR-12 + Botão Azul Luminoso RESET */
+.safety-relay-box {
+  width: 98px;
+  background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+  border: 2px solid #f87171;
+  border-radius: 8px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.relay-leds {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 8px;
+  width: 100%;
+  background: #111827;
+  padding: 5px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: #cbd5e1;
+}
+
+.r-led {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.r-led i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #374151;
+  display: inline-block;
+}
+
+.r-led.on i {
+  background: #10b981;
+  box-shadow: 0 0 7px #10b981;
+}
+
+.blue-reset-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #60a5fa, #1d4ed8 70%, #1e3a8a);
+  border: 2px solid #93c5fd;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.hw-module.energized .blue-reset-btn {
+  background: radial-gradient(circle at 35% 30%, #34d399, #059669);
+  border-color: #a7f3d0;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.7);
+}
+
+/* 5. CLP Físico Conectado à Direita do Painel NR-12 */
+.plc-din-unit {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 2px solid #475569;
+  border-radius: 12px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plc-din-unit.online {
+  border-color: #10b981;
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
+}
+
+.plc-brand-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #94a3b8;
+  border-bottom: 1px solid #334155;
+  padding-bottom: 6px;
+}
+
+.plc-oled-screen {
+  background: #040b14;
+  border: 1px solid #1e3a5f;
+  border-radius: 6px;
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: left;
+  min-height: 54px;
+  color: #475569;
+}
+
+.plc-oled-screen.powered {
+  color: #38bdf8;
+  border-color: #38bdf8;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.15);
+}
+
+.plc-oled-screen.ready {
+  color: #34d399;
+  border-color: #10b981;
+}
+
+.plc-bornes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.borne-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(6, 10, 18, 0.75);
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid #1e293b;
+}
+
+.borne-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #334155;
+}
+
+.borne-dot.live {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+/* Barramento de Fiação Visual entre os Componentes e o CLP */
+.wiring-bus {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.wire-segment {
+  height: 6px;
+  border-radius: 999px;
+  background: #1e293b;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.wire-segment.live {
+  background: linear-gradient(90deg, #38bdf8, #10b981);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+}
+
+/* =========================================================================
+   MISSÃO 2 — PROGRAMAÇÃO CLP PASSO A PASSO (1 NETWORK POR VEZ + CLP VISUAL)
+   ========================================================================= */
+.plc-step-layout {
+  display: grid;
+  grid-template-columns: 295px minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* Coluna Esquerda: CLP Físico com Mapa Vivo de Bornes */
+.plc-unit-large {
+  background: linear-gradient(165deg, #1b263b 0%, #0d1422 100%);
+  border: 2px solid #3b5278;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.plc-unit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #283854;
+}
+
+.plc-status-leds {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.plc-led-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-500);
+}
+
+.plc-led-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #334155;
+}
+
+.plc-led-item.run i { background: #10b981; box-shadow: 0 0 8px #10b981; }
+.plc-led-item.err i { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.plc-led-item.pwr i { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+
+.plc-lcd-big {
+  background: #040a12;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: #7dd3fc;
+  line-height: 1.45;
+}
+
+.plc-io-rack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plc-io-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-500);
+}
+
+.plc-io-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(7, 12, 22, 0.85);
+  border: 1px solid #22314c;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.plc-io-row b {
+  color: #38bdf8;
+}
+
+.plc-io-row.highlight {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+/* Coluna Direita: Palco da Network Única (Passo 1/3 -> 2/3 -> 3/3) */
+.single-net-card {
+  background: rgba(8, 14, 26, 0.92);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.net-stepper-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.net-step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(20, 30, 48, 0.75);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-500);
+}
+
+.net-step-tab.current {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--accent-blue);
+  color: #fff;
+}
+
+.net-step-tab.passed {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--accent-green);
+  color: #6ee7b7;
+  cursor: pointer;
+}
+
+.net-focus-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text-100);
+  margin-bottom: 4px;
+}
+
+.net-focus-desc {
+  font-size: 0.92rem;
+  color: var(--text-300);
+}
+
+/* Trilho Ladder Ampliado (1 Network por vez) */
+.ladder-rail-big {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 18px;
+  background: #050911;
+  border-left: 5px solid #38bdf8;
+  border-right: 5px solid #64748b;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ladder-rail-big.energized-rung {
+  border-left-color: #10b981;
+  border-right-color: #10b981;
+  box-shadow: inset 0 0 26px rgba(16, 185, 129, 0.16), 0 0 20px rgba(16, 185, 129, 0.2);
+}
+
+.wire {
+  height: 3px;
+  width: 20px;
+  background: #33486b;
+  flex-shrink: 0;
+  transition: background 0.3s ease;
+}
+
+.energized-rung .wire {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.branch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #38bdf8;
+  border-right: 3px solid #38bdf8;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.energized-rung .branch-group {
+  border-color: #10b981;
+}
+
+.branch-label {
+  font-size: 0.7rem;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.contact-fixed {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px dashed #60a5fa;
+  font-size: 0.82rem;
+  color: #f1f5f9;
+}
+
+.contact-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(15, 26, 46, 0.96);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.contact-slot select {
+  background: #080d17;
+  color: var(--text-100);
+  border: 1px solid #33486b;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.contact-slot select:focus {
+  outline: 2px solid var(--accent-blue);
+}
+
+.coil-node {
+  margin-left: auto;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.energized-rung .coil-node {
+  background: rgba(16, 185, 129, 0.32);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+  color: #fff;
+}
+
+.step-feedback-banner {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.step-feedback-banner.ok {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  color: #a7f3d0;
+}
+
+.step-feedback-banner.err {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+
+@media (max-width: 1080px) {
+  .cabinet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .plc-din-unit {
+    grid-column: 1 / -1;
+  }
+  .plc-step-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .mission-workspace {
+    padding: 14px 12px 80px;
+  }
+  .lab-board, .cabinet-frame, .single-net-card {
+    padding: 16px;
+  }
+  .cabinet-grid {
+    grid-template-columns: 1fr;
+  }
+  .wire {
+    display: none;
+  }
+  .coil-node {
+    margin-left: 0;
+  }
+}

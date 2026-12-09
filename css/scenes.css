@@ -1,0 +1,586 @@
+/* Redesign UI/UX — Full-Screen 100%, Cenários, Personagens Alinhados e Balões de Fala */
+
+html, body {
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Container 100% da janela nas telas de palco (sem barras/molduras sólidas ao redor) */
+.screen-container.full-bleed {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar discreta */
+.topbar {
+  height: 56px;
+  background: rgba(6, 10, 20, 0.88);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+}
+.xp-pill, .badge-senai, .context-pill, .brand-mini strong {
+  white-space: nowrap;
+}
+
+/* Palco Full-Screen */
+.stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: calc(100vh - 56px);
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0;
+  background: radial-gradient(circle at 75% 25%, #12213d 0%, #070c16 62%, #050810 100%);
+  display: flex;
+  align-items: stretch;
+}
+
+.home-stage {
+  min-height: 100vh;
+}
+
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-size: cover;
+  background-position: center;
+}
+
+.stage.has-scene-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(90deg, rgba(5, 9, 18, 0.94) 0%, rgba(6, 11, 22, 0.76) 42%, rgba(6, 11, 22, 0.25) 100%),
+    linear-gradient(0deg, rgba(5, 9, 18, 0.86) 0%, transparent 32%);
+}
+
+/* Tela de capítulos: fundo limpo sem imagem industrial atrás */
+.chapters-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 82% 40%, rgba(56, 189, 248, 0.11) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(7, 12, 22, 0.4) 0%, rgba(5, 8, 16, 0.92) 100%);
+}
+
+.stage-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 36px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: var(--accent-blue);
+  padding: 5px 15px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.display-title {
+  font-size: clamp(2.3rem, 4.8vw, 4.1rem);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.display-title em {
+  display: block;
+  font-style: normal;
+  color: var(--accent-blue);
+}
+
+.lead {
+  max-width: 450px;
+  margin: 16px 0 28px;
+  color: var(--text-300);
+  font-size: 1.05rem;
+}
+
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 36px;
+  border-radius: 999px;
+  font-size: 1.03rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  box-shadow: 0 8px 28px rgba(37, 99, 235, 0.45);
+}
+
+.btn-cta:hover {
+  filter: brightness(1.08);
+}
+
+.btn-ghost {
+  background: rgba(12, 19, 34, 0.65);
+  color: var(--text-100);
+  border: 1px solid var(--border-strong);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.btn-ghost:hover {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+/* ---------------- HOME: Texto à esquerda + Dupla na mesma altura exata à direita ---------------- */
+.home-copy {
+  max-width: 500px;
+}
+
+.home-stage .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-weight: 700;
+}
+
+.home-stage .brand small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-500);
+  font-size: 0.74rem;
+}
+
+.home-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.teacher-toggle {
+  margin-top: 22px;
+  font-size: 0.82rem;
+  color: var(--text-500);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Ambos os PNGs foram normalizados para 1000px de altura (cabeça ao cinto): usar mesma height garante alinhamento exato */
+.duo {
+  position: absolute;
+  right: max(2%, calc((100vw - 1380px) / 2 + 16px));
+  bottom: 0;
+  z-index: 2;
+  height: min(82vh, 660px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.duo-member {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.duo-member + .duo-member {
+  margin-left: -48px;
+}
+
+.duo-member img {
+  height: 100%;
+  width: auto;
+  display: block;
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.28));
+}
+
+.duo-names {
+  position: absolute;
+  z-index: 3;
+  right: max(3%, calc((100vw - 1380px) / 2 + 32px));
+  bottom: 18px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.duo-names span {
+  background: rgba(8, 13, 25, 0.88);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text-100);
+}
+
+.duo-names span em {
+  font-style: normal;
+  color: var(--accent-blue);
+}
+
+/* ---------------- CAPÍTULOS: Cards à esquerda + Prof. Matheus orientando à direita ---------------- */
+.chapters-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 28px;
+  align-items: center;
+  width: 100%;
+}
+
+.chapters-main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.page-title {
+  font-size: clamp(1.85rem, 3.3vw, 2.55rem);
+  font-weight: 800;
+}
+
+.page-title span {
+  color: var(--accent-blue);
+}
+
+.chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.ch-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  min-height: 310px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 9px;
+  border: 1px solid var(--border-subtle);
+  isolation: isolate;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ch-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, rgba(7, 12, 24, 0.96) 34%, rgba(7, 12, 24, 0.38) 100%);
+}
+
+.ch-card.unlocked {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.38), 0 10px 30px rgba(56, 189, 248, 0.2);
+}
+
+.ch-card.unlocked:hover {
+  transform: translateY(-3px);
+}
+
+.ch-card.completed {
+  border-color: var(--accent-green);
+}
+
+.ch-card.locked {
+  filter: grayscale(0.45) brightness(0.82);
+}
+
+.ch-badge {
+  align-self: flex-start;
+  margin-bottom: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(8, 14, 26, 0.85);
+  border: 1px solid var(--border-strong);
+  color: var(--text-300);
+}
+
+.ch-card.unlocked .ch-badge {
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.ch-card.completed .ch-badge {
+  color: #6ee7b7;
+  border-color: var(--accent-green);
+}
+
+.ch-num {
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.ch-name {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--accent-blue);
+}
+
+.ch-desc {
+  color: var(--text-300);
+  font-size: 0.85rem;
+  line-height: 1.42;
+}
+
+.ch-lock {
+  color: var(--text-500);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+
+.chapters-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  align-self: stretch;
+  padding-top: 10px;
+}
+
+.chapters-guide img {
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.26));
+  margin-bottom: -36px;
+}
+
+/* ---------------- BALÃO DE FALA CONECTADO AO PROFESSOR ---------------- */
+.speech-bubble {
+  position: relative;
+  background: rgba(10, 17, 32, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.14);
+  color: var(--text-100);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.speech-author {
+  display: block;
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-blue);
+  margin-bottom: 5px;
+}
+
+/* Seta apontando para baixo (usada acima do Prof. Matheus nos Capítulos) */
+.speech-bubble.tail-bottom {
+  margin-bottom: 14px;
+  max-width: 295px;
+}
+
+.speech-bubble.tail-bottom::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 10px 10px 0 10px;
+  border-style: solid;
+  border-color: rgba(56, 189, 248, 0.6) transparent transparent transparent;
+}
+
+/* ---------------- APRESENTAÇÃO DO CAPÍTULO (Professor + Balão centralizado apontando p/ ele) ---------------- */
+.mission-intro {
+  max-width: 500px;
+}
+
+.mission-actor {
+  position: absolute;
+  right: max(2%, calc((100vw - 1380px) / 2 + 20px));
+  bottom: 0;
+  z-index: 2;
+  height: min(84vh, 670px);
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.mission-actor img {
+  height: 100%;
+  width: auto;
+  display: block;
+  filter: drop-shadow(0 0 26px rgba(56, 189, 248, 0.3));
+}
+
+/* Balão posicionado à esquerda da cabeça do Prof. Samuel (mais centralizado na cena e apontando para ele) */
+.mission-actor .speech-bubble.tail-right {
+  position: absolute;
+  right: 76%;
+  top: 16%;
+  width: 290px;
+  pointer-events: auto;
+}
+
+.speech-bubble.tail-right::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  right: -11px;
+  border-width: 10px 0 10px 11px;
+  border-style: solid;
+  border-color: transparent transparent transparent rgba(56, 189, 248, 0.6);
+}
+
+.mission-steps {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.mission-steps i {
+  width: 44px;
+  height: 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.mission-steps i.done {
+  background: var(--accent-green);
+}
+
+.mission-steps i.active {
+  background: var(--accent-blue);
+  box-shadow: 0 0 10px var(--accent-blue);
+}
+
+/* ---------------- RESPONSIVIDADE ---------------- */
+@media (max-width: 1150px) {
+  .chapters-layout {
+    grid-template-columns: 1fr;
+  }
+  .chapters-guide {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(10, 17, 32, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 14px 18px 0;
+    overflow: hidden;
+  }
+  .chapters-guide img {
+    max-width: 130px;
+    margin-bottom: 0;
+  }
+  .speech-bubble.tail-bottom {
+    margin-bottom: 14px;
+    max-width: 460px;
+  }
+  .speech-bubble.tail-bottom::after {
+    display: none;
+  }
+  .mission-actor .speech-bubble.tail-right {
+    right: 68%;
+    width: 250px;
+  }
+}
+
+@media (max-width: 900px) {
+  .stage-inner {
+    padding: 26px 20px 36px;
+    justify-content: flex-start;
+  }
+  .home-stage, .stage {
+    flex-direction: column;
+  }
+  .home-copy, .mission-intro {
+    max-width: 100%;
+  }
+  .duo {
+    position: relative;
+    right: auto;
+    height: 300px;
+    width: 100%;
+    justify-content: center;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .duo-member + .duo-member {
+    margin-left: -28px;
+  }
+  .duo-names {
+    display: none;
+  }
+  .chapters-grid {
+    grid-template-columns: 1fr;
+  }
+  .ch-card {
+    min-height: 230px;
+  }
+  .mission-actor {
+    position: relative;
+    right: auto;
+    height: auto;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 18px;
+  }
+  .mission-actor img {
+    height: 280px;
+    width: auto;
+  }
+  .mission-actor .speech-bubble.tail-right {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 12px;
+    order: -1;
+  }
+  .speech-bubble.tail-right::after {
+    display: none;
+  }
+  .brand-mini strong, .badge-senai {
+    display: none;
+  }
+  .topbar {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .btn-cta {
+    padding: 14px 28px;
+  }
+}

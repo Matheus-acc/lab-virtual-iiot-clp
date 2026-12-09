@@ -1,0 +1,117 @@
+/* Modal e Visualizador do Certificado Artístico */
+.cert-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(3, 7, 15, 0.88);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.cert-modal {
+  width: 100%;
+  max-width: 1020px;
+  background: #0a1222;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(56, 189, 248, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cert-modal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cert-modal-top h3 {
+  font-size: 1.15rem;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cert-stage {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  background: #060d1a;
+}
+
+.cert-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cert-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: #1c1102;
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.4);
+}
+
+.btn-gold:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.name-hint-msg {
+  font-size: 0.78rem;
+  color: #fbbf24;
+  margin-top: 6px;
+  min-height: 18px;
+}
+
+/* Impressão limpa em PDF (imprime somente o certificado em paisagem) */
+@media print {
+  @page {
+    size: landscape;
+    margin: 6mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #cert-print-area,
+  #cert-print-area * {
+    visibility: visible !important;
+  }
+  #cert-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #060d1a !important;
+  }
+}

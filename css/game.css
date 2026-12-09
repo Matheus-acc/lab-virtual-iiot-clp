@@ -1,0 +1,447 @@
+/* Tela Inicial Gamificada */
+.hero-card {
+  background: linear-gradient(145deg, rgba(21, 31, 48, 0.95), rgba(12, 18, 29, 0.98));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-panel);
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 28px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.hero-title {
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  line-height: 1.15;
+  margin-bottom: 12px;
+  letter-spacing: -0.02em;
+}
+
+.hero-title span {
+  color: var(--accent-blue);
+}
+
+.hero-desc {
+  color: var(--text-300);
+  font-size: 1rem;
+  margin-bottom: 22px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-play-big {
+  font-size: 1.05rem;
+  padding: 14px 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.meta-box {
+  background: rgba(15, 22, 34, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.meta-box strong {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--text-100);
+}
+
+.meta-box span {
+  font-size: 0.76rem;
+  color: var(--text-500);
+}
+
+/* Palco dos Professores */
+.profs-stage {
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.12), rgba(15, 22, 34, 0.9));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.profs-duo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.prof-card-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(21, 31, 48, 0.75);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 12px 10px;
+  width: 150px;
+}
+
+.prof-sprite-wrap {
+  width: 96px;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: floatSprite 3.4s ease-in-out infinite;
+}
+
+.prof-card-mini:nth-child(2) .prof-sprite-wrap {
+  animation-delay: 0.6s;
+}
+
+@keyframes floatSprite {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.prof-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-100);
+  margin-top: 6px;
+}
+
+.prof-role {
+  font-size: 0.72rem;
+  color: var(--accent-blue);
+}
+
+/* Balão de diálogo do professor */
+.dialogue-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg-900);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.dialogue-box.samuel {
+  border-left-color: var(--accent-amber);
+}
+
+.dialogue-avatar {
+  flex-shrink: 0;
+  width: 72px;
+  height: 78px;
+  background: var(--bg-850);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialogue-content {
+  flex: 1;
+}
+
+.dialogue-speaker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-amber);
+  margin-bottom: 4px;
+}
+
+.dialogue-box.matheus .dialogue-speaker {
+  color: var(--accent-blue);
+}
+
+.dialogue-text {
+  color: var(--text-100);
+  font-size: 0.94rem;
+}
+
+/* Mapa de Capítulos */
+.chapters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.chapter-card {
+  background: var(--bg-900);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  position: relative;
+}
+
+.chapter-card.unlocked {
+  border-color: var(--accent-blue);
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.12);
+}
+
+.chapter-card.completed {
+  border-color: var(--accent-green);
+}
+
+.chapter-card.locked {
+  opacity: 0.65;
+}
+
+.chapter-status {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.chapter-status.available {
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent-blue);
+}
+
+.chapter-status.done {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--accent-green);
+}
+
+.chapter-status.locked {
+  background: rgba(141, 160, 186, 0.14);
+  color: var(--text-500);
+}
+
+.chapter-card h3 {
+  font-size: 1.08rem;
+  margin-bottom: 6px;
+}
+
+.chapter-card p {
+  font-size: 0.86rem;
+  color: var(--text-300);
+}
+
+.chapter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chapter-tags span {
+  font-size: 0.72rem;
+  background: var(--bg-850);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-500);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Stepper das 3 missões */
+.mission-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.step-item {
+  background: var(--bg-900);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--text-500);
+}
+
+.step-item.active {
+  border-color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--text-100);
+}
+
+.step-item.done {
+  border-color: var(--accent-green);
+  color: #a7f3d0;
+}
+
+.step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-800);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.step-item.active .step-num {
+  background: var(--accent-blue);
+  color: #090d14;
+}
+
+.step-item.done .step-num {
+  background: var(--accent-green);
+  color: #090d14;
+}
+
+/* Cards de Missão 1 e 2 */
+.mission-panel {
+  background: var(--bg-900);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-panel);
+}
+
+.nr12-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.nr12-device {
+  background: var(--bg-850);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nr12-device.armed {
+  border-color: var(--accent-green);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.nr12-info strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.nr12-info small {
+  color: var(--text-500);
+  font-size: 0.8rem;
+}
+
+/* Lógica CLP (Missão 2) */
+.rung-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.rung-card {
+  background: var(--bg-850);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.rung-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+}
+
+.rung-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.rung-select {
+  background: var(--bg-950);
+  color: var(--text-100);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.rung-coil {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .hero-card {
+    grid-template-columns: 1fr;
+    padding: 22px 18px;
+  }
+  .chapters-grid, .mission-stepper, .nr12-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -172,117 +172,32 @@
     slot.innerHTML = `
       <div class="hmi-layout">
         <div class="hmi-tablet">
-          <div class="hmi-header">
+          <div class="hmi-header" style="margin-bottom:0;padding-bottom:10px">
             <div class="hmi-title-group">
-              <strong>LogiTech Minas — Esteira de Seleção (Lógica de Selo)</strong>
-              <small>TAGS VINCULADAS: MOTOR=${motorAddr} • S1=${sensorAddr} • PISTÃO Y1=${pusherAddr}</small>
+              <strong>LogiTech Minas — Fábrica 3D (Esteira &amp; Lógica de Selo)</strong>
+              <small>TAGS OB1: MOTOR=${motorAddr} • S1=${sensorAddr} • PISTÃO Y1=${pusherAddr}</small>
             </div>
             <span id="c1-plc-badge" class="plc-badge stop">PARADA</span>
           </div>
 
-          <div id="c1-alert-box" class="hmi-alert-banner warn hidden"></div>
+          <div id="c1-alert-box" class="hmi-alert-banner warn hidden" style="margin-bottom:0"></div>
 
-          <div class="plant-canvas-wrap">
-            <svg id="c1-svg" class="plant-svg" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="c1Bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#0b1528"/>
-                  <stop offset="100%" stop-color="#060a14"/>
-                </linearGradient>
-                <linearGradient id="beltGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#24344d"/>
-                  <stop offset="100%" stop-color="#0f172a"/>
-                </linearGradient>
-                <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#f8fafc"/>
-                  <stop offset="100%" stop-color="#64748b"/>
-                </linearGradient>
-                <linearGradient id="plasticGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#38bdf8"/>
-                  <stop offset="100%" stop-color="#0369a1"/>
-                </linearGradient>
-              </defs>
+          <div id="c1-3d-host"></div>
 
-              <rect width="720" height="300" fill="url(#c1Bg)"/>
-              <line x1="0" y1="262" x2="720" y2="262" stroke="#1e3a5f" stroke-width="3"/>
-              <line x1="110" y1="0" x2="110" y2="262" stroke="#111e36" stroke-width="8"/>
-              <line x1="360" y1="0" x2="360" y2="262" stroke="#111e36" stroke-width="8"/>
-              <line x1="610" y1="0" x2="610" y2="262" stroke="#111e36" stroke-width="8"/>
-
-              <g transform="translate(82, 22)">
-                <rect x="-8" y="54" width="16" height="46" fill="#334155"/>
-                <rect x="-11" y="0" width="22" height="56" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
-                <circle id="c1-andon-r" cx="0" cy="11" r="6" fill="#3f1515"/>
-                <circle id="c1-andon-y" cx="0" cy="28" r="6" fill="#42320d"/>
-                <circle id="c1-andon-g" cx="0" cy="45" r="6" fill="#0d3828"/>
-              </g>
-
-              <line x1="190" y1="176" x2="175" y2="262" stroke="#334155" stroke-width="7"/>
-              <line x1="550" y1="176" x2="565" y2="262" stroke="#334155" stroke-width="7"/>
-
-              <rect x="380" y="206" width="116" height="54" rx="8" fill="#0f1b31" stroke="#38bdf8" stroke-width="2"/>
-              <text x="438" y="226" fill="#7dd3fc" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">LOTE METÁLICO</text>
-              <text id="c1-svg-metal-cnt" x="438" y="248" fill="#ffffff" font-size="18" font-weight="bold" font-family="monospace" text-anchor="middle">0 pçs</text>
-
-              <rect x="602" y="180" width="102" height="80" rx="8" fill="#0d1f26" stroke="#10b981" stroke-width="2"/>
-              <text x="653" y="206" fill="#6ee7b7" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">POLÍMEROS</text>
-              <text id="c1-svg-plastic-cnt" x="653" y="238" fill="#ffffff" font-size="18" font-weight="bold" font-family="monospace" text-anchor="middle">0 pçs</text>
-
-              <rect x="415" y="18" width="46" height="54" rx="6" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
-              <text x="438" y="13" fill="#93c5fd" font-size="10.5" font-family="monospace" text-anchor="middle">Y1 (${pusherAddr})</text>
-              <g id="c1-pusher" transform="translate(0, 0)">
-                <rect x="432" y="72" width="12" height="36" fill="#cbd5e1"/>
-                <rect x="418" y="104" width="40" height="12" rx="3" fill="#f59e0b"/>
-              </g>
-
-              <rect x="322" y="46" width="30" height="48" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-              <circle id="c1-sensor-led" cx="337" cy="60" r="6" fill="#334155"/>
-              <line id="c1-sensor-beam" x1="337" y1="94" x2="337" y2="140" stroke="#334155" stroke-width="3" stroke-dasharray="5 4"/>
-              <text x="337" y="38" fill="#38bdf8" font-size="10.5" font-weight="bold" font-family="monospace" text-anchor="middle">S1 (${sensorAddr})</text>
-
-              <rect x="144" y="138" width="446" height="40" rx="20" fill="url(#beltGrad)" stroke="#64748b" stroke-width="2.5"/>
-              <line id="c1-belt-top" x1="164" y1="138" x2="570" y2="138" stroke="#38bdf8" stroke-width="3.5" stroke-dasharray="16 12"/>
-              <line id="c1-belt-bot" x1="164" y1="178" x2="570" y2="178" stroke="#475569" stroke-width="2.5" stroke-dasharray="16 12"/>
-
-              <g id="c1-roller-l" transform="translate(166, 158)">
-                <circle r="15" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.2"/>
-                <line x1="-11" y1="0" x2="11" y2="0" stroke="#38bdf8" stroke-width="2.5"/>
-                <line x1="0" y1="-11" x2="0" y2="11" stroke="#38bdf8" stroke-width="2.5"/>
-              </g>
-              <g id="c1-roller-r" transform="translate(568, 158)">
-                <circle r="15" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.2"/>
-                <line x1="-11" y1="0" x2="11" y2="0" stroke="#38bdf8" stroke-width="2.5"/>
-                <line x1="0" y1="-11" x2="0" y2="11" stroke="#38bdf8" stroke-width="2.5"/>
-              </g>
-
-              <g id="c1-parts-layer"></g>
-
-              <rect x="26" y="192" width="100" height="70" rx="4" fill="#172033" stroke="#334155" stroke-width="1.5"/>
-              <rect x="28" y="118" width="90" height="76" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5"/>
-              <rect x="118" y="153" width="28" height="10" fill="#94a3b8"/>
-              <g id="c1-motor-rotor" transform="translate(73, 156)">
-                <circle r="22" fill="#0b1324" stroke="#38bdf8" stroke-width="2.2"/>
-                <line x1="-17" y1="0" x2="17" y2="0" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-                <line x1="0" y1="-17" x2="0" y2="17" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-                <circle r="5" fill="#ffffff"/>
-              </g>
-              <text id="c1-dir-label" x="76" y="218" fill="#7dd3fc" font-size="10.5" font-weight="bold" font-family="monospace" text-anchor="middle">AVANÇO →</text>
-              <text id="c1-hz-badge" x="76" y="242" fill="#ffffff" font-size="14" font-weight="bold" font-family="monospace" text-anchor="middle">45 Hz</text>
-            </svg>
-          </div>
-
-          <div id="c1-tag-strip" class="plc-io-strip"></div>
-
-          <div class="hmi-controls" id="c1-controls-tour">
+          <div class="hmi-controls" id="c1-controls-tour" style="margin-bottom:0">
             <button id="c1-btn-start" class="hmi-btn start">▶ Iniciar</button>
             <button id="c1-btn-pause" class="hmi-btn pause">⏸ Pausar</button>
             <button id="c1-btn-invert" class="hmi-btn invert">⇄ Inverter</button>
             <button id="c1-btn-estop" class="hmi-btn estop">🛑 Emergência</button>
           </div>
 
+          <div id="c1-tag-strip" class="plc-io-strip"></div>
+        </div>
+
+        <div class="hmi-sidebar">
           <div class="freq-control">
             <div class="freq-top">
-              <span>Velocidade do Inversor (Frequência / Rotação)</span>
+              <span>Velocidade do Inversor (Hz / RPM)</span>
               <span id="c1-freq-readout" class="freq-value">45 Hz • 1350 RPM</span>
             </div>
             <div class="freq-slider-row">
@@ -296,27 +211,7 @@
               <b>Zona Segura: 40 a 50 Hz</b>
               <span>&gt;50 Hz: Sobrecarga</span>
             </div>
-          </div>
-        </div>
-
-        <div class="hmi-sidebar">
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">Rotação Motor</div>
-              <div id="c1-kpi-rpm" class="kpi-val">0 RPM</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Temperatura</div>
-              <div id="c1-kpi-temp" class="kpi-val">41.5 °C</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Peças Separadas</div>
-              <div id="c1-kpi-total" class="kpi-val">0 / 4</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Faixa 40–50 Hz</div>
-              <div id="c1-kpi-alarm" class="kpi-val" style="color:#34d399">SEGURA</div>
-            </div>
+            <div id="c1-live-summary" class="live-summary-line">0 RPM • 41.5 °C • Peças: 0 / 4</div>
           </div>
 
           <div class="mission-goal-box" id="c1-goals-tour">
@@ -362,32 +257,20 @@
 
     const elBadge = document.getElementById("c1-plc-badge");
     const elAlert = document.getElementById("c1-alert-box");
-    const elSvg = document.getElementById("c1-svg");
-    const elRotor = document.getElementById("c1-motor-rotor");
-    const elRollerL = document.getElementById("c1-roller-l");
-    const elRollerR = document.getElementById("c1-roller-r");
-    const elBeltTop = document.getElementById("c1-belt-top");
-    const elBeltBot = document.getElementById("c1-belt-bot");
-    const elParts = document.getElementById("c1-parts-layer");
-    const elSensorLed = document.getElementById("c1-sensor-led");
-    const elSensorBeam = document.getElementById("c1-sensor-beam");
-    const elPusher = document.getElementById("c1-pusher");
-    const elDirLabel = document.getElementById("c1-dir-label");
-    const elHzBadge = document.getElementById("c1-hz-badge");
-    const elAndonR = document.getElementById("c1-andon-r");
-    const elAndonY = document.getElementById("c1-andon-y");
-    const elAndonG = document.getElementById("c1-andon-g");
-    const elMetalCnt = document.getElementById("c1-svg-metal-cnt");
-    const elPlasticCnt = document.getElementById("c1-svg-plastic-cnt");
     const elFreqReadout = document.getElementById("c1-freq-readout");
     const elFreqSlider = document.getElementById("c1-freq-slider");
-    const elKpiRpm = document.getElementById("c1-kpi-rpm");
-    const elKpiTemp = document.getElementById("c1-kpi-temp");
-    const elKpiTotal = document.getElementById("c1-kpi-total");
-    const elKpiAlarm = document.getElementById("c1-kpi-alarm");
+    const elLiveSummary = document.getElementById("c1-live-summary");
     const elBtnEstop = document.getElementById("c1-btn-estop");
     const elBtnFinish = document.getElementById("c1-btn-finish");
     const tagStrip = plc.mountTagStrip(document.getElementById("c1-tag-strip"));
+
+    let plant3d = null;
+    if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
+      plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c1-3d-host"), "conveyor", {
+        mode: "factory",
+        height: 440
+      });
+    }
 
     function runPlcScan(pulseStart = false, pulseStop = false) {
       const inState = {
@@ -437,27 +320,23 @@
       elFreqReadout.textContent = `${st.freq} Hz • ${st.freq * 30} RPM`;
       elFreqReadout.classList.toggle("danger", !safe);
       elFreqSlider.value = String(st.freq);
-      elHzBadge.textContent = `${st.freq} Hz`;
 
-      elKpiRpm.textContent = `${rpm} RPM`;
-      elKpiTemp.textContent = `${st.temp.toFixed(1)} °C`;
-      elKpiTotal.textContent = `${st.metalSorted + st.plasticSorted} / 4`;
-      elMetalCnt.textContent = `${st.metalSorted} pçs`;
-      elPlasticCnt.textContent = `${st.plasticSorted} pçs`;
-      elDirLabel.textContent = st.dir === 1 ? "AVANÇO →" : "← REVERSO";
+      const dirTxt = st.dir === 1 ? "AVANÇO →" : "← REVERSO";
+      elLiveSummary.textContent = `${rpm} RPM (${dirTxt}) • ${st.temp.toFixed(1)} °C • Aço: ${st.metalSorted} | Pol: ${st.plasticSorted} (${st.metalSorted + st.plasticSorted}/4)`;
 
-      const m01 = st.running && !safe;
-      elKpiAlarm.textContent = st.faultTrip ? "DESARME!" : m01 ? "ALERTA!" : "SEGURA";
-      elKpiAlarm.style.color = st.faultTrip || m01 ? "#f87171" : "#34d399";
-
-      const isRed = st.estop || st.faultTrip;
-      const isYellow = !isRed && (!st.running || m01);
-      const isGreen = !isRed && st.running && safe;
-      elAndonR.setAttribute("fill", isRed ? "#ef4444" : "#3f1515");
-      elAndonY.setAttribute("fill", isYellow ? "#f59e0b" : "#42320d");
-      elAndonG.setAttribute("fill", isGreen ? "#10b981" : "#0d3828");
-
-      elSvg.classList.toggle("motor-vibrate", st.running && st.freq > 50);
+      if (plant3d) {
+        plant3d.setFactoryState({
+          running: st.running,
+          dir: st.dir,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          sensorActive: st.sensorActive,
+          pusherExt: st.pusherExt,
+          parts: st.parts,
+          safe
+        });
+      }
 
       if (st.estop) {
         elBadge.className = "plc-badge estop";
@@ -597,30 +476,12 @@
     let lastTs = performance.now();
     let uiTick = 0;
 
-    function renderPartsSvg() {
-      elParts.innerHTML = st.parts
-        .map((p) => {
-          const isMetal = p.type === "METAL";
-          const fill = isMetal ? "url(#metalGrad)" : "url(#plasticGrad)";
-          const stroke = isMetal ? "#ffffff" : "#bae6fd";
-          const lbl = isMetal ? "AÇO" : "POL";
-          return `
-            <g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
-              <rect x="-17" y="-14" width="34" height="26" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
-              <text x="0" y="3" fill="#060c18" font-size="9.5" font-weight="bold" font-family="monospace" text-anchor="middle">${lbl}</text>
-            </g>`;
-        })
-        .join("");
-    }
-
     function step(now) {
       const dt = Math.min(0.08, (now - lastTs) / 1000);
       lastTs = now;
 
       if (st.running && !st.estop && !st.faultTrip) {
         const speedPx = st.freq * 2.35 * st.dir;
-        st.rotorAngle = (st.rotorAngle + dt * st.freq * 7.5 * st.dir) % 360;
-        st.beltOffset = (st.beltOffset - dt * speedPx) % 28;
 
         if (!isSafeFreq(st.freq)) {
           st.outBandSec += dt;
@@ -677,33 +538,29 @@
         });
 
         st.parts = st.parts.filter((p) => !p.done);
-
-        if (metalUnderSensor !== st.sensorActive) {
-          st.sensorActive = metalUnderSensor;
-          elSensorLed.setAttribute("fill", metalUnderSensor ? "#10b981" : "#334155");
-          elSensorBeam.setAttribute("stroke", metalUnderSensor ? "#10b981" : "#334155");
-        }
+        st.sensorActive = metalUnderSensor;
         runPlcScan();
         const targetExt = activeDivert ? 32 : 0;
         st.pusherExt += (targetExt - st.pusherExt) * Math.min(1, dt * 16);
-
-        elRotor.setAttribute("transform", `translate(73, 156) rotate(${st.rotorAngle.toFixed(1)})`);
-        elRollerL.setAttribute("transform", `translate(166, 158) rotate(${st.rotorAngle.toFixed(1)})`);
-        elRollerR.setAttribute("transform", `translate(568, 158) rotate(${st.rotorAngle.toFixed(1)})`);
-        elBeltTop.setAttribute("stroke-dashoffset", st.beltOffset.toFixed(1));
-        elBeltBot.setAttribute("stroke-dashoffset", (-st.beltOffset).toFixed(1));
-        elPusher.setAttribute("transform", `translate(0, ${st.pusherExt.toFixed(1)})`);
-        renderPartsSvg();
       } else {
-        if (st.sensorActive) {
-          st.sensorActive = false;
-          elSensorLed.setAttribute("fill", "#334155");
-          elSensorBeam.setAttribute("stroke", "#334155");
-        }
+        st.sensorActive = false;
         runPlcScan();
         st.temp += (41.5 - st.temp) * dt * 0.4;
         st.pusherExt += (0 - st.pusherExt) * Math.min(1, dt * 10);
-        elPusher.setAttribute("transform", `translate(0, ${st.pusherExt.toFixed(1)})`);
+      }
+
+      if (plant3d) {
+        plant3d.setFactoryState({
+          running: st.running,
+          dir: st.dir,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          sensorActive: st.sensorActive,
+          pusherExt: st.pusherExt,
+          parts: st.parts,
+          safe: isSafeFreq(st.freq)
+        });
       }
 
       uiTick += dt;
@@ -723,6 +580,7 @@
 
     ctx.onCleanup(() => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (plant3d && plant3d.dispose) plant3d.dispose();
     });
 
     if (ctx.registerTour) {

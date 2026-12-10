@@ -1,9 +1,9 @@
-/* Modal e Visualizador do Certificado Artístico */
+/* Modal e Visualizador do Certificado Artístico + Cerimônia Cinematográfica */
 .cert-overlay {
   position: fixed;
   inset: 0;
-  z-index: 140;
-  background: rgba(3, 7, 15, 0.88);
+  z-index: 240;
+  background: rgba(3, 7, 15, 0.9);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -89,73 +89,218 @@
   min-height: 18px;
 }
 
-/* Cerimônia Gamificada de Entrega do Diploma */
-.ceremony-stage {
+/* =========================================================================
+   CERIMÔNIA CINEMATOGRÁFICA FULL-SCREEN (FUNDO INDÚSTRIA + DUO CONVERSANDO)
+   ========================================================================= */
+.cine-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 12px 6px;
+  justify-content: space-between;
+  background: #050914;
 }
 
-.ceremony-duo {
+.cine-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("../assets/scenes/cap1-esteira.jpg") center / cover no-repeat;
+  filter: brightness(0.45) contrast(1.08);
+  transform: scale(1.03);
+}
+
+.cine-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.14) 0%, rgba(4, 8, 18, 0.88) 80%),
+    linear-gradient(180deg, rgba(4, 8, 18, 0.72) 0%, transparent 25%, rgba(4, 8, 18, 0.92) 95%);
+}
+
+.cine-topbar {
+  position: relative;
+  z-index: 6;
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 16px;
-}
-
-.ceremony-duo img {
-  height: 220px;
-  width: auto;
-  filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.35));
-  animation: fadeSlideUp 0.4s ease both;
-}
-
-.ceremony-speech {
-  width: 100%;
-  max-width: 720px;
-  background: rgba(8, 15, 28, 0.96);
-  border: 1.5px solid rgba(56, 189, 248, 0.5);
-  border-radius: 16px;
-  padding: 16px 20px;
-  text-align: center;
-  font-size: 1rem;
-  color: #f1f5f9;
-}
-
-.ceremony-speaker {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #fbbf24;
-  margin-bottom: 6px;
-}
-
-.gift-box-btn {
-  display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.92));
-  border: 2px solid #fbbf24;
-  border-radius: 22px;
-  padding: 26px 40px;
+  padding: 18px 28px;
+}
+
+.cine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(9, 16, 30, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.55);
   color: #fde68a;
-  box-shadow: 0 0 36px rgba(245, 158, 11, 0.35);
-  animation: guidePulse 1.6s ease-in-out infinite;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
-.gift-box-btn:hover {
+.cine-actors-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  max-width: 1280px;
+  margin: 0 auto;
+  height: min(76vh, 620px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 36px;
+  pointer-events: none;
+}
+
+.cine-actor {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  transition: filter 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
+}
+
+.cine-actor img {
+  height: 100%;
+  width: auto;
+  display: block;
+}
+
+/* Matheus à direita espelhado suavemente para olhar para o Samuel (camisa preta lisa sem texto!) */
+.cine-actor.right img {
+  transform: scaleX(-1);
+}
+
+.cine-actor.speaking {
+  filter: brightness(1.06) drop-shadow(0 0 30px rgba(56, 189, 248, 0.45));
+  transform: scale(1.03);
+  z-index: 3;
+}
+
+.cine-actor.listening {
+  filter: brightness(0.68);
+  transform: scale(0.97);
+}
+
+.cine-actor.celebrating {
+  filter: brightness(1.08) drop-shadow(0 0 36px rgba(251, 191, 36, 0.48));
   transform: scale(1.04);
 }
 
-.gift-emoji {
-  font-size: 4rem;
-  line-height: 1;
-  animation: coachIdle 2.2s ease-in-out infinite;
+/* Barra cinematográfica de diálogo na base (não cobre os rostos!) */
+.cine-dialogue-wrap {
+  position: relative;
+  z-index: 7;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto 28px;
+  padding: 0 18px;
+}
+
+.cine-dialogue-box {
+  background: rgba(6, 12, 24, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(56, 189, 248, 0.58);
+  border-radius: 18px;
+  padding: 18px 24px;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.78), 0 0 28px rgba(56, 189, 248, 0.18);
+}
+
+.cine-dialogue-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cine-speaker-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+}
+
+.cine-speaker-pill.matheus {
+  color: #38bdf8;
+}
+
+.cine-step-dots {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.cine-dialogue-text {
+  font-size: 1.04rem;
+  line-height: 1.5;
+  color: #f8fafc;
+  min-height: 52px;
+}
+
+.cine-dialogue-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Pop-up Central da Caixa de Presente */
+.cine-gift-stage {
+  position: relative;
+  z-index: 8;
+  margin: auto;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cine-gift-popup {
+  background: radial-gradient(circle at 50% 30%, rgba(18, 35, 68, 0.96) 0%, rgba(7, 13, 25, 0.98) 90%);
+  border: 2px solid #fbbf24;
+  border-radius: 26px;
+  padding: 28px 36px;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 0 60px rgba(245, 158, 11, 0.35), 0 28px 64px rgba(0, 0, 0, 0.8);
+  animation: popBubble 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cine-gift-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  color: #fde68a;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.cine-gift-img {
+  width: 190px;
+  height: auto;
+  filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.65));
+  animation: giftFloat 2s ease-in-out infinite;
+  transition: transform 0.25s ease;
+}
+
+.cine-gift-btn:hover .cine-gift-img {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+@keyframes giftFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-9px) scale(1.03); }
 }
 
 @keyframes certSpinReveal {
@@ -177,7 +322,23 @@
   animation: certSpinReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Impressão limpa em PDF (imprime somente o certificado em paisagem) */
+@media (max-width: 820px) {
+  .cine-actors-row {
+    height: 46vh;
+    padding: 0 8px;
+  }
+  .cine-dialogue-text {
+    font-size: 0.92rem;
+  }
+  .cine-gift-popup {
+    padding: 22px 20px;
+  }
+  .cine-gift-img {
+    width: 145px;
+  }
+}
+
+/* Impressão limpa em PDF */
 @media print {
   @page {
     size: landscape;

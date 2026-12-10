@@ -67,18 +67,22 @@
     });
 
     slot.innerHTML = `
-      <div class="lab-board">
+      <div class="lab-board m1-board">
         <div class="board-header">
           <div>
             <div class="board-title">${spec.title}</div>
-            <div class="board-sub">Inspecione o equipamento em <strong>3D</strong> (arraste para girar) e acione as travas de segurança na ordem NR-12 até energizar o CLP.</div>
+            <div class="board-sub">Inspecione e opere o equipamento principal em <strong>3D</strong> (arraste 360° e clique nas travas NR-12) até acender <code>I0.0 = 1</code> no CLP.</div>
           </div>
           <span class="tag-code">${spec.panelCode}</span>
         </div>
 
-        <div id="m1-3d-host"></div>
-
-        <div id="m1-cabinet-host" class="cabinet-frame"></div>
+        <div class="m1-split">
+          <div class="m1-main-3d">
+            <div id="m1-step-hint-host"></div>
+            <div id="m1-3d-host"></div>
+          </div>
+          <div id="m1-cabinet-host" class="m1-side-controls"></div>
+        </div>
 
         <div id="m1-footer-host" class="board-footer"></div>
       </div>
@@ -205,18 +209,15 @@
 
       if (plant3d) plant3d.setState(st);
 
-      document.getElementById("m1-cabinet-host").innerHTML = `
-        <span class="cabinet-bolt tl"></span>
-        <span class="cabinet-bolt tr"></span>
-        <span class="cabinet-bolt bl"></span>
-        <span class="cabinet-bolt br"></span>
-
-        <div class="cabinet-step-hint">
+      document.getElementById("m1-step-hint-host").innerHTML = `
+        <div class="cabinet-step-hint" style="margin-bottom:0">
           <span>🔧 ${nextStepHint()}</span>
           <span class="tag-code">${allReady ? "STATUS: SEGURO ✓" : "INTERTRAVADO"}</span>
         </div>
+      `;
 
-        <div class="cabinet-grid">
+      document.getElementById("m1-cabinet-host").innerHTML = `
+        <div class="cabinet-grid compact-2x2">
           <div id="hw-b0" class="hw-module ${st.b0Ok ? "energized" : ""} ${nextIdx === 1 ? "next-target btn-pulse-guide" : ""}" role="button" tabindex="0">
             <span class="hw-tag">1 • B0 EMERGÊNCIA</span>
             <div class="estop-plate"><div class="estop-head ${st.b0Ok ? "released" : "pressed"}">↻</div></div>
@@ -252,17 +253,22 @@
             <div class="hw-name">Relé de Segurança</div>
             <div class="hw-action-lbl">${st.relayOk ? "✓ Armado (OUT ON)" : "Pressionar Azul"}</div>
           </div>
+        </div>
 
-          <div class="plc-din-unit ${allReady ? "online" : ""}">
-            <div class="plc-brand-bar"><strong>CLP CPU-1215C</strong><span>24VDC</span></div>
-            <div class="plc-oled-screen ${allReady ? "ready" : st.q1On ? "powered" : ""}">
-              ${!st.q1On ? "SEM ENERGIA (0V)<br>AGUARDANDO Q1..." : !st.relayOk ? "CPU 24V: ONLINE<br>WAIT I0.0 (K_NR12)" : "CPU: PRONTA ✓<br>SAFE IN I0.0 = 1"}
-            </div>
-            <div class="plc-bornes">
-              <div class="borne-row"><span>L+ / M (24Vcc)</span><span class="borne-dot ${st.q1On ? "live" : ""}"></span></div>
-              <div class="borne-row"><span>CANAL B0 (NF)</span><span class="borne-dot ${st.b0Ok ? "live" : ""}"></span></div>
-              <div class="borne-row"><span>CANAL ${spec.fieldDevice.shortTag}</span><span class="borne-dot ${st.fieldOk ? "live" : ""}"></span></div>
-              <div class="borne-row"><span><strong>CLP I0.0 (NR-12)</strong></span><span class="borne-dot ${st.relayOk ? "live" : ""}"></span></div>
+        <div class="plc-real-card ${allReady ? "online" : ""}">
+          <div class="plc-real-head">
+            <strong>SIMATIC S7-1200 • CPU 1215C</strong>
+            <span class="plc-real-state ${allReady ? "run" : st.q1On ? "wait" : "off"}">
+              ${!st.q1On ? "0V (OFF)" : !st.relayOk ? "24V (WAIT)" : "I0.0 = 1 ✓"}
+            </span>
+          </div>
+          <div class="plc-real-body">
+            <img src="assets/ui/clp-cpu-1215c.png" alt="CLP Siemens S7-1200 CPU 1215C" class="plc-real-photo" />
+            <div class="plc-real-bornes">
+              <div class="borne-light-row"><span>L+ / M (24Vcc)</span><span class="borne-dot ${st.q1On ? "live" : ""}"></span></div>
+              <div class="borne-light-row"><span>CH1 • B0 (NF)</span><span class="borne-dot ${st.b0Ok ? "live" : ""}"></span></div>
+              <div class="borne-light-row"><span>CH2 • ${spec.fieldDevice.shortTag}</span><span class="borne-dot ${st.fieldOk ? "live" : ""}"></span></div>
+              <div class="borne-light-row strong"><span>CLP I0.0 (NR-12)</span><span class="borne-dot ${st.relayOk ? "live" : ""}"></span></div>
             </div>
           </div>
         </div>
@@ -296,6 +302,8 @@
 
     if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
       plant3d = Lab.Models3D.mountPlant3D(document.getElementById("m1-3d-host"), spec.modelType || "conveyor", {
+        mode: "nr12",
+        height: 460,
         onInteract: triggerPart
       });
       ctx.onCleanup(() => plant3d && plant3d.dispose && plant3d.dispose());

@@ -4,6 +4,7 @@
 
   let activeNodes = [];
   let resizeHandler = null;
+  let activeTourTw = null;
 
   function loadSeen() {
     try {
@@ -22,6 +23,10 @@
   }
 
   function stop() {
+    if (activeTourTw) {
+      activeTourTw.cancel();
+      activeTourTw = null;
+    }
     activeNodes.forEach((n) => n.remove());
     activeNodes = [];
     if (resizeHandler) {
@@ -110,17 +115,31 @@
       const isLast = idx === steps.length - 1;
 
       card.innerHTML = `
-        <img src="${imgSrc}" alt="Professor" class="tour-card-char" />
+        <img id="tour-char-img" src="${imgSrc}" alt="Professor" class="tour-card-char is-speaking" />
         <div class="tour-card-body">
           <span class="tour-step-badge">GUIA INTERATIVO • ${idx + 1} / ${steps.length}</span>
           <div class="tour-card-title">${step.title}</div>
-          <div class="tour-card-text">${txt}</div>
+          <div id="tour-card-text" class="tour-card-text"></div>
           <div class="tour-card-actions">
             <button type="button" id="tour-skip" class="tour-skip-btn">Pular guia</button>
             <button type="button" id="tour-next" class="tour-next-btn">${isLast ? "Entendi, começar! ▶" : "Próximo ›"}</button>
           </div>
         </div>
       `;
+
+      if (activeTourTw) activeTourTw.cancel();
+      const textEl = document.getElementById("tour-card-text");
+      const charEl = document.getElementById("tour-char-img");
+      if (Lab.Sprites && Lab.Sprites.typewrite) {
+        activeTourTw = Lab.Sprites.typewrite(textEl, txt, {
+          speedMs: 18,
+          onDone: () => {
+            if (charEl) charEl.classList.remove("is-speaking");
+          }
+        });
+      } else {
+        textEl.innerHTML = txt;
+      }
 
       document.getElementById("tour-skip").onclick = () => {
         markSeen(tourId);

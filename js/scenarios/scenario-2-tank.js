@@ -180,96 +180,32 @@
     slot.innerHTML = `
       <div class="hmi-layout">
         <div class="hmi-tablet">
-          <div class="hmi-header">
+          <div class="hmi-header" style="margin-bottom:0;padding-bottom:10px">
             <div class="hmi-title-group">
-              <strong>HidraQuímica — Tanque TQ-02 (Processo Completo)</strong>
-              <small>TAGS: BOMBA P1=${pumpAddr} • XV1=${valveAddr} • ALARME=${alarmAddr}</small>
+              <strong>HidraQuímica — Fábrica 3D (Tanque TQ-02 &amp; Processo Completo)</strong>
+              <small>TAGS OB1: BOMBA P1=${pumpAddr} • XV1=${valveAddr} • LSL=${lslAddr} • LSH=${lshAddr} • ALARME=${alarmAddr}</small>
             </div>
             <span id="c2-plc-badge" class="plc-badge stop">BOMBA PARADA</span>
           </div>
 
-          <div id="c2-alert-box" class="hmi-alert-banner warn hidden"></div>
+          <div id="c2-alert-box" class="hmi-alert-banner warn hidden" style="margin-bottom:0"></div>
 
-          <div class="plant-canvas-wrap">
-            <svg id="c2-svg" class="plant-svg" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="c2Bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#0b1528"/>
-                  <stop offset="100%" stop-color="#060a14"/>
-                </linearGradient>
-                <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.92"/>
-                  <stop offset="100%" stop-color="#0284c7" stop-opacity="0.98"/>
-                </linearGradient>
-                <linearGradient id="tankMetal" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#24344d"/>
-                  <stop offset="50%" stop-color="#0f172a"/>
-                  <stop offset="100%" stop-color="#24344d"/>
-                </linearGradient>
-              </defs>
+          <div id="c2-3d-host"></div>
 
-              <rect width="720" height="300" fill="url(#c2Bg)"/>
-              <line x1="0" y1="264" x2="720" y2="264" stroke="#1e3a5f" stroke-width="3"/>
-
-              <g transform="translate(52, 22)">
-                <rect x="-7" y="54" width="14" height="50" fill="#334155"/>
-                <rect x="-11" y="0" width="22" height="56" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
-                <circle id="c2-andon-r" cx="0" cy="11" r="6" fill="#3f1515"/>
-                <circle id="c2-andon-y" cx="0" cy="28" r="6" fill="#42320d"/>
-                <circle id="c2-andon-g" cx="0" cy="45" r="6" fill="#0d3828"/>
-              </g>
-
-              <path d="M 145 202 L 205 202 L 205 32 L 348 32 L 348 56" fill="none" stroke="#334155" stroke-width="15" stroke-linejoin="round"/>
-              <path id="c2-pipe-in" d="M 145 202 L 205 202 L 205 32 L 348 32 L 348 56" fill="none" stroke="#0f172a" stroke-width="8" stroke-dasharray="12 10"/>
-
-              <path d="M 476 232 L 680 232" fill="none" stroke="#334155" stroke-width="15"/>
-              <path id="c2-pipe-out" d="M 476 232 L 680 232" fill="none" stroke="#0f172a" stroke-width="8" stroke-dasharray="12 10"/>
-
-              <rect x="60" y="246" width="94" height="18" rx="4" fill="#334155"/>
-              <circle cx="107" cy="206" r="38" fill="#1e3a8a" stroke="#60a5fa" stroke-width="3"/>
-              <g id="c2-pump-rotor" transform="translate(107, 206)">
-                <circle r="24" fill="#0b1324" stroke="#38bdf8" stroke-width="2"/>
-                <line x1="-18" y1="0" x2="18" y2="0" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-                <line x1="0" y1="-18" x2="0" y2="18" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-                <circle r="5" fill="#ffffff"/>
-              </g>
-              <text x="107" y="284" fill="#93c5fd" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">P1 (${pumpAddr})</text>
-
-              <rect x="256" y="54" width="220" height="200" rx="12" fill="url(#tankMetal)" stroke="#64748b" stroke-width="3"/>
-              <rect id="c2-water-rect" x="261" y="214" width="210" height="34" rx="5" fill="url(#waterGrad)"/>
-
-              <line x1="261" y1="88" x2="471" y2="88" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6 4"/>
-              <circle id="c2-led-lsh" cx="494" cy="88" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="508" y="92" fill="#fcd34d" font-size="11" font-weight="bold" font-family="monospace">LSH 85% (${lshAddr})</text>
-
-              <line x1="261" y1="201" x2="471" y2="201" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 4"/>
-              <circle id="c2-led-lsl" cx="494" cy="201" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="508" y="205" fill="#7dd3fc" font-size="11" font-weight="bold" font-family="monospace">LSL 25% (${lslAddr})</text>
-
-              <rect x="312" y="128" width="108" height="46" rx="8" fill="rgba(6,11,22,0.86)" stroke="#38bdf8" stroke-width="1.5"/>
-              <text id="c2-svg-level" x="366" y="158" fill="#ffffff" font-size="21" font-weight="bold" font-family="monospace" text-anchor="middle">18%</text>
-
-              <g transform="translate(585, 232)">
-                <rect x="-16" y="-38" width="32" height="20" rx="4" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/>
-                <line x1="0" y1="-18" x2="0" y2="0" stroke="#94a3b8" stroke-width="3"/>
-                <polygon id="c2-valve-body" points="-18,-12 0,0 -18,12 18,-12 0,0 18,12" fill="#ef4444" stroke="#ffffff" stroke-width="1.4"/>
-              </g>
-              <text id="c2-valve-lbl" x="585" y="257" fill="#fca5a5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">XV1 (${valveAddr})</text>
-            </svg>
-          </div>
-
-          <div id="c2-tag-strip" class="plc-io-strip"></div>
-
-          <div class="hmi-controls">
+          <div class="hmi-controls" style="margin-bottom:0">
             <button id="c2-btn-start" class="hmi-btn start">▶ Ligar Bomba</button>
             <button id="c2-btn-pause" class="hmi-btn pause">⏸ Pausar</button>
             <button id="c2-btn-valve" class="hmi-btn invert">⇄ Válvula XV1</button>
             <button id="c2-btn-estop" class="hmi-btn estop">🛑 Emergência</button>
           </div>
 
+          <div id="c2-tag-strip" class="plc-io-strip"></div>
+        </div>
+
+        <div class="hmi-sidebar">
           <div class="freq-control">
             <div class="freq-top">
-              <span>Rotação da Motobomba P1 (Frequência / Pressão)</span>
+              <span>Rotação da Motobomba P1 (Hz / Pressão)</span>
               <span id="c2-freq-readout" class="freq-value">45 Hz • 3.2 bar</span>
             </div>
             <div class="freq-slider-row">
@@ -283,27 +219,7 @@
               <b>Zona Segura: 40 a 50 Hz</b>
               <span>&gt;50 Hz: Sobrepressão</span>
             </div>
-          </div>
-        </div>
-
-        <div class="hmi-sidebar">
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">Volume Tanque</div>
-              <div id="c2-kpi-lvl" class="kpi-val">180 L (18%)</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Pressão Linha</div>
-              <div id="c2-kpi-bar" class="kpi-val">0.0 bar</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Sensores Nível</div>
-              <div id="c2-kpi-sens" class="kpi-val">LSL=0 • LSH=0</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Faixa 40–50 Hz</div>
-              <div id="c2-kpi-alarm" class="kpi-val" style="color:#34d399">SEGURA</div>
-            </div>
+            <div id="c2-live-summary" class="live-summary-line">180 L (18%) • 0.0 bar • LSL=0 • LSH=0</div>
           </div>
 
           <div class="mission-goal-box">
@@ -349,28 +265,20 @@
 
     const elBadge = document.getElementById("c2-plc-badge");
     const elAlert = document.getElementById("c2-alert-box");
-    const elSvg = document.getElementById("c2-svg");
-    const elRotor = document.getElementById("c2-pump-rotor");
-    const elPipeIn = document.getElementById("c2-pipe-in");
-    const elPipeOut = document.getElementById("c2-pipe-out");
-    const elWater = document.getElementById("c2-water-rect");
-    const elSvgLvl = document.getElementById("c2-svg-level");
-    const elLedLsl = document.getElementById("c2-led-lsl");
-    const elLedLsh = document.getElementById("c2-led-lsh");
-    const elValveBody = document.getElementById("c2-valve-body");
-    const elValveLbl = document.getElementById("c2-valve-lbl");
-    const elAndonR = document.getElementById("c2-andon-r");
-    const elAndonY = document.getElementById("c2-andon-y");
-    const elAndonG = document.getElementById("c2-andon-g");
     const elFreqRead = document.getElementById("c2-freq-readout");
     const elFreqSlider = document.getElementById("c2-freq-slider");
-    const elKpiLvl = document.getElementById("c2-kpi-lvl");
-    const elKpiBar = document.getElementById("c2-kpi-bar");
-    const elKpiSens = document.getElementById("c2-kpi-sens");
-    const elKpiAlarm = document.getElementById("c2-kpi-alarm");
+    const elLiveSummary = document.getElementById("c2-live-summary");
     const elBtnEstop = document.getElementById("c2-btn-estop");
     const elBtnFinish = document.getElementById("c2-btn-finish");
     const tagStrip = plc.mountTagStrip(document.getElementById("c2-tag-strip"));
+
+    let plant3d = null;
+    if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
+      plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c2-3d-host"), "tank", {
+        mode: "factory",
+        height: 440
+      });
+    }
 
     function runPlcScan() {
       const inState = {
@@ -424,28 +332,19 @@
       elFreqRead.classList.toggle("danger", !safe);
       elFreqSlider.value = String(st.freq);
 
-      elKpiLvl.textContent = `${Math.round(st.level * 10)} L (${Math.round(st.level)}%)`;
-      elKpiBar.textContent = `${barEst} bar`;
-      elKpiSens.textContent = `LSL=${lsl} • LSH=${lsh}`;
+      elLiveSummary.textContent = `${Math.round(st.level * 10)} L (${Math.round(st.level)}%) • ${barEst} bar • LSL=${lsl} • LSH=${lsh} • XV1=${st.valveOpen ? "ABERTA" : "FECHADA"}`;
 
-      elLedLsl.setAttribute("fill", lsl ? "#38bdf8" : "#334155");
-      elLedLsh.setAttribute("fill", lsh ? "#f59e0b" : "#334155");
-
-      elValveBody.setAttribute("fill", st.valveOpen ? "#10b981" : "#ef4444");
-      elValveLbl.textContent = st.valveOpen ? `XV1: ABERTA` : `XV1 (${valveAddr})`;
-      elValveLbl.setAttribute("fill", st.valveOpen ? "#6ee7b7" : "#fca5a5");
-
-      const m01 = st.alarmMem || (st.pumpRunning && !safe);
-      elKpiAlarm.textContent = st.faultTrip ? "DESARME!" : m01 ? "ALERTA!" : "SEGURA";
-      elKpiAlarm.style.color = st.faultTrip || m01 ? "#f87171" : "#34d399";
-      elSvg.classList.toggle("motor-vibrate", st.pumpRunning && st.freq > 50);
-
-      const isRed = st.estop || st.faultTrip;
-      const isYellow = !isRed && (!st.pumpRunning || m01);
-      const isGreen = !isRed && st.pumpRunning && safe;
-      elAndonR.setAttribute("fill", isRed ? "#ef4444" : "#3f1515");
-      elAndonY.setAttribute("fill", isYellow ? "#f59e0b" : "#42320d");
-      elAndonG.setAttribute("fill", isGreen ? "#10b981" : "#0d3828");
+      if (plant3d) {
+        plant3d.setFactoryState({
+          pumpRunning: st.pumpRunning,
+          valveOpen: st.valveOpen,
+          level: st.level,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          safe
+        });
+      }
 
       if (st.estop) {
         elBadge.className = "plc-badge estop";
@@ -603,12 +502,6 @@
       lastTs = now;
 
       if (st.pumpRunning && !st.estop && !st.faultTrip) {
-        st.rotorAngle = (st.rotorAngle + dt * st.freq * 8) % 360;
-        st.flowOffset = (st.flowOffset - dt * st.freq * 1.9) % 22;
-        elRotor.setAttribute("transform", `translate(107, 206) rotate(${st.rotorAngle.toFixed(1)})`);
-        elPipeIn.setAttribute("stroke", "#38bdf8");
-        elPipeIn.setAttribute("stroke-dashoffset", st.flowOffset.toFixed(1));
-
         st.level = Math.min(96, st.level + (st.freq / 45) * 15.0 * dt);
 
         if (!isSafe(st.freq)) {
@@ -626,17 +519,11 @@
             updateUI();
           }
         } else st.outBandSec = Math.max(0, st.outBandSec - dt * 2);
-      } else {
-        elPipeIn.setAttribute("stroke", "#0f172a");
       }
 
       const wasOpen = st.valveOpen;
       if (st.valveOpen && !st.estop) {
         st.level = Math.max(0, st.level - 12.0 * dt);
-        elPipeOut.setAttribute("stroke", "#38bdf8");
-        elPipeOut.setAttribute("stroke-dashoffset", ((-now / 20) % 22).toFixed(1));
-      } else {
-        elPipeOut.setAttribute("stroke", "#0f172a");
       }
 
       const wasPumping = st.pumpRunning;
@@ -651,10 +538,17 @@
         updateUI();
       }
 
-      const h = Math.max(3, (st.level / 100) * 188);
-      elWater.setAttribute("y", (248 - h).toFixed(1));
-      elWater.setAttribute("height", h.toFixed(1));
-      elSvgLvl.textContent = `${Math.round(st.level)}%`;
+      if (plant3d) {
+        plant3d.setFactoryState({
+          pumpRunning: st.pumpRunning,
+          valveOpen: st.valveOpen,
+          level: st.level,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          safe: isSafe(st.freq)
+        });
+      }
 
       uiAcc += dt;
       if (uiAcc >= 0.22) {
@@ -673,6 +567,7 @@
 
     ctx.onCleanup(() => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (plant3d && plant3d.dispose) plant3d.dispose();
     });
   }
 

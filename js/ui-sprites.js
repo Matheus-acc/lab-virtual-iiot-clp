@@ -36,14 +36,67 @@
     return String(text).replace(/\{nome\}/gi, first);
   }
 
-  let coachTimer = null;
+  /**
+   * Motor de digitação (efeito máquina de escrever) preservando tags HTML intactas.
+   * Clicar no elemento acelera e conclui o texto na hora.
+   */
+  function typewrite(el, htmlString, opts = {}) {
+    if (!el) return { cancel() {}, finishNow() {}, isDone: () => true };
+    const speedMs = typeof opts.speedMs === "number" ? opts.speedMs : 22;
+    const raw = String(htmlString || "");
+    const tokens = raw.match(/(<[^>]+>|&[a-zA-Z0-9#]+;|[\s\S])/g) || [];
+    let pos = 0;
+    let built = "";
+    let timer = null;
+    let done = false;
 
-  function mountCornerCoach(hostEl, { speaker = "samuel", mood = "apresentando", roleLabel, text, autoHideMs = 8500 }) {
+    const finalize = () => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      el.innerHTML = raw;
+      if (typeof opts.onDone === "function") opts.onDone();
+    };
+
+    const step = () => {
+      if (done) return;
+      while (pos < tokens.length && tokens[pos].startsWith("<")) {
+        built += tokens[pos++];
+      }
+      if (pos < tokens.length) {
+        built += tokens[pos++];
+        el.innerHTML = built + '<span class="tw-cursor" aria-hidden="true">|</span>';
+        const lastCh = built.slice(-1);
+        const delay = lastCh === "." || lastCh === "!" || lastCh === "?" ? speedMs * 4.2 : speedMs;
+        timer = setTimeout(step, delay);
+      } else {
+        finalize();
+      }
+    };
+
+    el.onclick = () => {
+      if (!done) finalize();
+    };
+
+    el.innerHTML = '<span class="tw-cursor" aria-hidden="true">|</span>';
+    timer = setTimeout(step, 40);
+
+    return {
+      cancel() {
+        done = true;
+        if (timer) clearTimeout(timer);
+      },
+      finishNow: finalize,
+      isDone: () => done
+    };
+  }
+
+  let coachTimer = null;
+  let activeTw = null;
+
+  function mountCornerCoach(hostEl, { speaker = "samuel", mood = "apresentando", roleLabel, text, autoHideMs = 11500 }) {
     if (!hostEl) return;
-    if (coachTimer) {
-      clearTimeout(coachTimer);
-      coachTimer = null;
-    }
+    clearCornerCoach();
 
     const isSamuel = speaker === "samuel";
     const name = isSamuel ? "Prof. Samuel" : "Prof. Matheus";
@@ -54,13 +107,13 @@
     hostEl.innerHTML = `
       <div id="corner-coach" class="corner-coach expanded ${isSamuel ? "samuel" : "matheus"} mood-${mood}">
         <div class="coach-bubble-wrap">
-          <img src="${imgSrc}" alt="${name} (${mood})" class="coach-char-img pose-enter" />
+          <img id="coach-actor-img" src="${imgSrc}" alt="${name} (${mood})" class="coach-char-img pose-enter is-speaking" />
           <div class="speech-bubble coach-bubble">
             <div class="coach-bubble-head">
               <span class="speech-author">${name} • ${role}</span>
-              <button type="button" id="btn-coach-hide" class="coach-close-btn" title="Recolher fala">Ocultar ✕</button>
+              <button type="button" id="btn-coach-hide" class="coach-close-btn" title="Recolher fala">Entendi ✓</button>
             </div>
-            <div class="coach-bubble-text">${cleanText}</div>
+            <div id="coach-bubble-text" class="coach-bubble-text"></div>
             <div class="coach-progress"><span id="coach-progress-bar"></span></div>
           </div>
         </div>
@@ -76,12 +129,16 @@
     const btnHide = document.getElementById("btn-coach-hide");
     const btnReopen = document.getElementById("btn-coach-reopen");
     const bar = document.getElementById("coach-progress-bar");
+    const txtEl = document.getElementById("coach-bubble-text");
+    const actorImg = document.getElementById("coach-actor-img");
+
+    if (bar) {
+      bar.style.animation = "none";
+      bar.style.transform = "scaleX(1)";
+    }
 
     function collapse() {
-      if (coachTimer) {
-        clearTimeout(coachTimer);
-        coachTimer = null;
-      }
+      clearCornerCoach();
       if (root) {
         root.classList.remove("expanded");
         root.classList.add("collapsed");
@@ -103,12 +160,20 @@
     if (btnHide) btnHide.onclick = collapse;
     if (btnReopen) btnReopen.onclick = expand;
 
-    if (autoHideMs > 0) {
-      if (bar) {
-        bar.style.animationDuration = `${autoHideMs}ms`;
+    activeTw = typewrite(txtEl, cleanText, {
+      speedMs: 20,
+      onDone: () => {
+        if (actorImg) actorImg.classList.remove("is-speaking");
+        const holdMs = Math.max(0, Number(autoHideMs) || 0);
+        if (holdMs > 0) {
+          if (bar) {
+            bar.style.animation = "";
+            bar.style.animationDuration = `${holdMs}ms`;
+          }
+          coachTimer = setTimeout(collapse, holdMs);
+        }
       }
-      coachTimer = setTimeout(collapse, autoHideMs);
-    }
+    });
   }
 
   function clearCornerCoach() {
@@ -116,12 +181,17 @@
       clearTimeout(coachTimer);
       coachTimer = null;
     }
+    if (activeTw) {
+      activeTw.cancel();
+      activeTw = null;
+    }
   }
 
   Lab.Sprites = {
     getImageSrc,
     getCharacterImg,
     getProfessorSprite: (who, mood) => getCharacterImg(who, "dialogue-portrait-img", mood),
+    typewrite,
     mountCornerCoach,
     clearCornerCoach
   };

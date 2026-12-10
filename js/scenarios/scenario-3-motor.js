@@ -163,85 +163,29 @@
     slot.innerHTML = `
       <div class="hmi-layout">
         <div class="hmi-tablet">
-          <div class="hmi-header">
+          <div class="hmi-header" style="margin-bottom:0;padding-bottom:10px">
             <div class="hmi-title-group">
-              <strong>MetalForça Motores — Motor Trifásico 380V (Intertravamento)</strong>
-              <small>TAGS VINCULADAS: K1=${k1Addr} • K2=${k2Addr}</small>
+              <strong>MetalForça Motores — Fábrica 3D (Motor Trifásico &amp; CCM K1 ⊗ K2)</strong>
+              <small>TAGS OB1: K1=${k1Addr} • K2=${k2Addr}</small>
             </div>
             <span id="c3-plc-badge" class="plc-badge stop">MOTOR PARADO</span>
           </div>
 
-          <div id="c3-alert-box" class="hmi-alert-banner warn hidden"></div>
+          <div id="c3-alert-box" class="hmi-alert-banner warn hidden" style="margin-bottom:0"></div>
 
-          <div class="plant-canvas-wrap">
-            <svg id="c3-svg" class="plant-svg" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="c3Bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#0b1528"/>
-                  <stop offset="100%" stop-color="#060a14"/>
-                </linearGradient>
-              </defs>
+          <div id="c3-3d-host"></div>
 
-              <rect width="720" height="300" fill="url(#c3Bg)"/>
-              <line x1="0" y1="266" x2="720" y2="266" stroke="#1e3a5f" stroke-width="3"/>
-
-              <g transform="translate(338, 20)">
-                <rect x="-7" y="54" width="14" height="40" fill="#334155"/>
-                <rect x="-11" y="0" width="22" height="56" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
-                <circle id="c3-andon-r" cx="0" cy="11" r="6" fill="#3f1515"/>
-                <circle id="c3-andon-y" cx="0" cy="28" r="6" fill="#42320d"/>
-                <circle id="c3-andon-g" cx="0" cy="45" r="6" fill="#0d3828"/>
-              </g>
-
-              <text x="32" y="26" fill="#93c5fd" font-size="10.5" font-weight="bold" font-family="monospace">REDE TRIFÁSICA 380Vca (L1 • L2 • L3)</text>
-              <line x1="32" y1="40" x2="306" y2="40" stroke="#ef4444" stroke-width="3"/>
-              <line x1="32" y1="51" x2="306" y2="51" stroke="#eab308" stroke-width="3"/>
-              <line x1="32" y1="62" x2="306" y2="62" stroke="#38bdf8" stroke-width="3"/>
-
-              <rect id="c3-k1-box" x="38" y="96" width="108" height="86" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2.2"/>
-              <text x="92" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K1 (${k1Addr})</text>
-              <text x="92" y="140" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">HORÁRIO ↻</text>
-              <text id="c3-k1-st" x="92" y="164" fill="#64748b" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">ABERTO</text>
-
-              <line x1="146" y1="139" x2="192" y2="139" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
-              <circle cx="169" cy="139" r="13" fill="#09101d" stroke="#38bdf8" stroke-width="1.8"/>
-              <text x="169" y="143" fill="#38bdf8" font-size="12" font-family="monospace" text-anchor="middle">⊗</text>
-
-              <rect id="c3-k2-box" x="192" y="96" width="108" height="86" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2.2"/>
-              <text x="246" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K2 (${k2Addr})</text>
-              <text x="246" y="140" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">REVERSO ↺</text>
-              <text id="c3-k2-st" x="246" y="164" fill="#64748b" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">ABERTO</text>
-
-              <path id="c3-power-cable" d="M 92 182 L 92 224 L 418 224 M 246 182 L 246 224" fill="none" stroke="#334155" stroke-width="5"/>
-              <text x="170" y="246" fill="#7dd3fc" font-size="10" font-family="monospace" text-anchor="middle">INTERTRAVAMENTO K1 ⊗ K2</text>
-
-              <rect x="430" y="248" width="210" height="18" rx="4" fill="#334155"/>
-              <circle cx="535" cy="150" r="96" fill="#172554" stroke="#3b82f6" stroke-width="3.5"/>
-              <circle cx="535" cy="150" r="78" fill="#0b1324" stroke="#334155" stroke-width="2.2"/>
-
-              <g id="c3-motor-disc" transform="translate(535, 150)">
-                <circle r="62" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="20 12"/>
-                <line x1="-56" y1="0" x2="56" y2="0" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
-                <line x1="0" y1="-56" x2="0" y2="56" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
-                <line x1="-39" y1="-39" x2="39" y2="39" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
-                <line x1="-39" y1="39" x2="39" y2="-39" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
-                <circle cx="0" cy="-44" r="6" fill="#f59e0b"/>
-                <circle r="16" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.5"/>
-              </g>
-
-              <text id="c3-svg-rpm" x="535" y="286" fill="#7dd3fc" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">0 RPM • PARADO</text>
-            </svg>
-          </div>
-
-          <div id="c3-tag-strip" class="plc-io-strip"></div>
-
-          <div class="hmi-controls" id="c3-controls-tour">
+          <div class="hmi-controls" id="c3-controls-tour" style="margin-bottom:0">
             <button id="c3-btn-start" class="hmi-btn start">▶ Iniciar (K1)</button>
             <button id="c3-btn-pause" class="hmi-btn pause">⏸ Parar Motor</button>
             <button id="c3-btn-invert" class="hmi-btn invert">⇄ Inverter (K1↔K2)</button>
             <button id="c3-btn-estop" class="hmi-btn estop">🛑 Emergência</button>
           </div>
 
+          <div id="c3-tag-strip" class="plc-io-strip"></div>
+        </div>
+
+        <div class="hmi-sidebar">
           <div class="freq-control">
             <div class="freq-top">
               <span>Frequência / Rotação Síncrona (Motor 4 Polos)</span>
@@ -258,27 +202,7 @@
               <b>Zona Segura: 40 a 50 Hz</b>
               <span>&gt;50 Hz: Sobrecarga FT1</span>
             </div>
-          </div>
-        </div>
-
-        <div class="hmi-sidebar">
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">Contatores</div>
-              <div id="c3-kpi-k" class="kpi-val">K1=0 • K2=0</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Corrente Fase</div>
-              <div id="c3-kpi-amp" class="kpi-val">0.0 A</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Rotação Eixo</div>
-              <div id="c3-kpi-rpm" class="kpi-val">0 RPM</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Faixa 40–50 Hz</div>
-              <div id="c3-kpi-alarm" class="kpi-val" style="color:#34d399">SEGURA</div>
-            </div>
+            <div id="c3-live-summary" class="live-summary-line">K1=0 • K2=0 • 0.0 A • 0 RPM</div>
           </div>
 
           <div class="mission-goal-box">
@@ -324,26 +248,20 @@
 
     const elBadge = document.getElementById("c3-plc-badge");
     const elAlert = document.getElementById("c3-alert-box");
-    const elSvg = document.getElementById("c3-svg");
-    const elK1Box = document.getElementById("c3-k1-box");
-    const elK2Box = document.getElementById("c3-k2-box");
-    const elK1St = document.getElementById("c3-k1-st");
-    const elK2St = document.getElementById("c3-k2-st");
-    const elCable = document.getElementById("c3-power-cable");
-    const elDisc = document.getElementById("c3-motor-disc");
-    const elSvgRpm = document.getElementById("c3-svg-rpm");
-    const elAndonR = document.getElementById("c3-andon-r");
-    const elAndonY = document.getElementById("c3-andon-y");
-    const elAndonG = document.getElementById("c3-andon-g");
     const elFreqRead = document.getElementById("c3-freq-readout");
     const elFreqSlider = document.getElementById("c3-freq-slider");
-    const elKpiK = document.getElementById("c3-kpi-k");
-    const elKpiAmp = document.getElementById("c3-kpi-amp");
-    const elKpiRpm = document.getElementById("c3-kpi-rpm");
-    const elKpiAlarm = document.getElementById("c3-kpi-alarm");
+    const elLiveSummary = document.getElementById("c3-live-summary");
     const elBtnEstop = document.getElementById("c3-btn-estop");
     const elBtnFinish = document.getElementById("c3-btn-finish");
     const tagStrip = plc.mountTagStrip(document.getElementById("c3-tag-strip"));
+
+    let plant3d = null;
+    if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
+      plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c3-3d-host"), "motor", {
+        mode: "factory",
+        height: 440
+      });
+    }
 
     function runPlcScan(pulseFwd = false, pulseRev = false, pulseStop = false) {
       const inState = {
@@ -389,38 +307,21 @@
       elFreqRead.classList.toggle("danger", !safe);
       elFreqSlider.value = String(st.freq);
 
-      elK1Box.setAttribute("stroke", k1 ? "#10b981" : "#475569");
-      elK1Box.setAttribute("fill", k1 ? "rgba(16,185,129,0.16)" : "#0f172a");
-      elK1St.textContent = k1 ? "FECHADO (ON)" : "ABERTO";
-      elK1St.setAttribute("fill", k1 ? "#34d399" : "#64748b");
+      const dirTxt = st.reversingTo ? `RAMPA → ${st.reversingTo}` : k1 ? "HORÁRIO ↻" : k2 ? "ANTI-HORÁRIO ↺" : "PARADO";
+      elLiveSummary.textContent = `K1=${k1} • K2=${k2} • ${st.currentAmp.toFixed(1)} A • ${Math.round(Math.abs(st.actualRpm))} RPM (${dirTxt})`;
 
-      elK2Box.setAttribute("stroke", k2 ? "#38bdf8" : "#475569");
-      elK2Box.setAttribute("fill", k2 ? "rgba(56,189,248,0.16)" : "#0f172a");
-      elK2St.textContent = k2 ? "FECHADO (ON)" : "ABERTO";
-      elK2St.setAttribute("fill", k2 ? "#38bdf8" : "#64748b");
-
-      elCable.setAttribute("stroke", k1 ? "#10b981" : k2 ? "#38bdf8" : "#334155");
-
-      elKpiK.textContent = `K1=${k1} • K2=${k2}`;
-      elKpiAmp.textContent = `${st.currentAmp.toFixed(1)} A`;
-      elKpiRpm.textContent = `${Math.round(Math.abs(st.actualRpm))} RPM`;
-      elSvgRpm.textContent = st.reversingTo
-        ? `RAMPA ZERO → ${st.reversingTo} (${Math.round(Math.abs(st.actualRpm))} RPM)`
-        : running
-        ? `${Math.round(Math.abs(st.actualRpm))} RPM • ${k1 ? "HORÁRIO ↻" : "ANTI-HORÁRIO ↺"}`
-        : "0 RPM • PARADO";
-
-      const m01 = running && !safe;
-      elKpiAlarm.textContent = st.faultTrip ? "TRIP FT1!" : m01 ? "ALERTA!" : "SEGURA";
-      elKpiAlarm.style.color = st.faultTrip || m01 ? "#f87171" : "#34d399";
-      elSvg.classList.toggle("motor-vibrate", running && st.freq > 50);
-
-      const isRed = st.estop || st.faultTrip;
-      const isYellow = !isRed && (!running || m01 || !!st.reversingTo);
-      const isGreen = !isRed && running && safe && !st.reversingTo;
-      elAndonR.setAttribute("fill", isRed ? "#ef4444" : "#3f1515");
-      elAndonY.setAttribute("fill", isYellow ? "#f59e0b" : "#42320d");
-      elAndonG.setAttribute("fill", isGreen ? "#10b981" : "#0d3828");
+      if (plant3d) {
+        plant3d.setFactoryState({
+          k1: k1 === 1,
+          k2: k2 === 1,
+          reversingTo: st.reversingTo,
+          actualRpm: st.actualRpm,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          safe
+        });
+      }
 
       if (st.estop) {
         elBadge.className = "plc-badge estop";
@@ -589,8 +490,18 @@
         dir === 0 ? 0 : st.freq > 50 ? 12.5 + (st.freq - 50) * 0.65 : st.freq < 40 ? 10.8 + (40 - st.freq) * 0.25 : 9.4 + (st.freq - 40) * 0.12;
       st.currentAmp += (targetAmp - st.currentAmp) * Math.min(1, dt * 5);
 
-      st.rotorAngle = (st.rotorAngle + dt * (st.actualRpm / 60) * 95) % 360;
-      elDisc.setAttribute("transform", `translate(535, 150) rotate(${st.rotorAngle.toFixed(1)})`);
+      if (plant3d) {
+        plant3d.setFactoryState({
+          k1: st.activeContactor === "K1",
+          k2: st.activeContactor === "K2",
+          reversingTo: st.reversingTo,
+          actualRpm: st.actualRpm,
+          freq: st.freq,
+          estop: st.estop,
+          faultTrip: st.faultTrip,
+          safe: isSafe(st.freq)
+        });
+      }
 
       if (dir !== 0 && !st.estop && !st.faultTrip) {
         if (isSafe(st.freq)) {
@@ -630,6 +541,7 @@
 
     ctx.onCleanup(() => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (plant3d && plant3d.dispose) plant3d.dispose();
     });
   }
 

@@ -190,7 +190,7 @@ html, body {
   right: max(2%, calc((100vw - 1380px) / 2 + 16px));
   bottom: 0;
   z-index: 2;
-  height: min(82vh, 660px);
+  height: min(71vh, 570px);
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -419,6 +419,28 @@ html, body {
   border-color: rgba(56, 189, 248, 0.6) transparent transparent transparent;
 }
 
+/* Balão convidativo acima dos professores na Home (mantido após .speech-bubble para prevalecer position:absolute!) */
+.speech-bubble.home-welcome-bubble {
+  position: absolute;
+  top: auto;
+  right: max(3%, calc((100vw - 1380px) / 2 + 44px));
+  bottom: min(73vh, 588px);
+  z-index: 5;
+  width: min(450px, 40vw);
+  min-height: 76px;
+  pointer-events: auto;
+}
+
+.speech-bubble.home-welcome-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  right: 140px;
+  border-width: 10px 10px 0 10px;
+  border-style: solid;
+  border-color: rgba(56, 189, 248, 0.6) transparent transparent transparent;
+}
+
 /* ---------------- APRESENTAÇÃO DO CAPÍTULO (Professor + Balão centralizado apontando p/ ele) ---------------- */
 .mission-intro {
   max-width: 500px;
@@ -535,6 +557,18 @@ html, body {
     justify-content: center;
     margin-top: auto;
     padding-top: 12px;
+  }
+  .home-welcome-bubble {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    margin: 12px auto 0;
+    order: 2;
+  }
+  .home-welcome-bubble::after {
+    display: none;
   }
   .duo-member + .duo-member {
     margin-left: -28px;

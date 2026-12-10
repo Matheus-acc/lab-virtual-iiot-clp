@@ -78,10 +78,10 @@
         ${sceneBg("assets/scenes/cap1-esteira.jpg")}
         <div class="stage-inner">
           <div class="home-copy">
-            <div class="brand stagger-1">⚙ <div>SENAI &amp; Informática<small>Trilhas de Futuro • Visita Técnica Virtual</small></div></div>
-            <h1 class="display-title stagger-2">Lab Virtual<em>IIoT / CLP</em></h1>
+            <div class="brand stagger-1">⚙ <div>SENAI &amp; Informática<small>Trilhas de Futuro • Jornada Técnica Virtual</small></div></div>
+            <h1 class="display-title stagger-2">Jornada Virtual<em>IIoT SENAI</em></h1>
             <p class="lead stagger-3">
-              Hoje faremos uma <strong>Visita Técnica Virtual</strong> por 3 empresas reais de Automação Industrial — evoluindo da Lógica de Selo ao Processo Completo.
+              Hoje faremos uma <strong>Jornada Técnica Virtual</strong> por 3 empresas reais de Automação Industrial — evoluindo da Lógica de Selo ao Processo Completo.
             </p>
 
             <div class="player-name-box stagger-4">
@@ -101,20 +101,25 @@
             </div>
 
             <div class="home-actions stagger-5">
-              <button id="btn-play" class="btn-cta btn-pulse-guide">▶ ${hasProgress ? "Continuar Visita" : "Iniciar Visita Técnica"}</button>
+              <button id="btn-play" class="btn-cta btn-pulse-guide">▶ ${hasProgress ? "Continuar Jornada" : "Iniciar Jornada"}</button>
               ${hasSession ? '<button id="btn-reset" class="btn-ghost">Novo aluno / Reiniciar</button>' : ""}
               <button type="button" class="btn-ghost btn-sm" data-open-hw title="Conectar ESP32 / Wokwi (opcional)">🔌 Hardware</button>
             </div>
           </div>
         </div>
 
+        <div id="home-welcome-bubble" class="speech-bubble home-welcome-bubble">
+          <span id="home-welcome-author" class="speech-author">Prof. Matheus • Professor de Informática</span>
+          <div id="home-welcome-text"></div>
+        </div>
+
         <div id="home-launch-bubble" class="speech-bubble launch-callout hidden"></div>
 
         <div class="duo actor-enter" aria-label="Professores do Laboratório">
-          <div class="duo-member">
+          <div class="duo-member alive">
             <img id="home-samuel-img" src="${Lab.Sprites.getImageSrc("samuel", "apresentando")}" alt="Prof. Samuel" />
           </div>
-          <div id="home-matheus-actor" class="duo-member spin-target">
+          <div id="home-matheus-actor" class="duo-member spin-target alive-delay">
             <img id="home-matheus-img" src="${Lab.Sprites.getImageSrc("matheus", "apresentando")}" alt="Prof. Matheus" />
           </div>
         </div>
@@ -127,7 +132,59 @@
     const inp = $("inp-player-name");
     const wrap = $("name-wrap");
     const hint = $("name-hint");
+    const matImg = $("home-matheus-img");
+    const samImg = $("home-samuel-img");
+    const welAuthor = $("home-welcome-author");
+    const welText = $("home-welcome-text");
     let launching = false;
+    let homeTw = null;
+    let homeIdleTimer = null;
+
+    const invites = [
+      {
+        speaker: "matheus",
+        author: "Prof. Matheus • Professor de Informática",
+        mood: "apresentando",
+        text: "Venha conhecer a <strong>Jornada Virtual IIoT SENAI</strong>! Digite seu nome completo para iniciarmos!"
+      },
+      {
+        speaker: "samuel",
+        author: "Prof. Samuel • Professor de Automação",
+        mood: "vibrando",
+        text: "Vamos começar essa jornada por <strong>3 empresas reais</strong> em 3D, NR-12, CLP e Supervisório!"
+      }
+    ];
+    let invIdx = 0;
+
+    function playInvite() {
+      if (launching || !welText) return;
+      const item = invites[invIdx % invites.length];
+      invIdx++;
+      if (welAuthor) welAuthor.textContent = item.author;
+      if (matImg) {
+        matImg.src = Lab.Sprites.getImageSrc("matheus", item.speaker === "matheus" ? item.mood : "apresentando");
+        matImg.classList.toggle("is-speaking", item.speaker === "matheus");
+      }
+      if (samImg) {
+        samImg.src = Lab.Sprites.getImageSrc("samuel", item.speaker === "samuel" ? item.mood : "apresentando");
+        samImg.classList.toggle("is-speaking", item.speaker === "samuel");
+      }
+      if (homeTw) homeTw.cancel();
+      homeTw = Lab.Sprites.typewrite(welText, item.text, {
+        speedMs: 22,
+        onDone: () => {
+          if (matImg) matImg.classList.remove("is-speaking");
+          if (samImg) samImg.classList.remove("is-speaking");
+          if (!launching) homeIdleTimer = setTimeout(playInvite, 4800);
+        }
+      });
+    }
+    playInvite();
+
+    activeCleanups.push(() => {
+      if (homeTw) homeTw.cancel();
+      if (homeIdleTimer) clearTimeout(homeIdleTimer);
+    });
 
     function startJourney() {
       if (launching) return;
@@ -149,28 +206,45 @@
       Lab.State.setName(typed);
       updateTopbar();
       launching = true;
+      if (homeTw) homeTw.cancel();
+      if (homeIdleTimer) clearTimeout(homeIdleTimer);
 
       const first = Lab.State.firstName();
       const stageEl = $("home-stage-el");
       const bubble = $("home-launch-bubble");
-      const matImg = $("home-matheus-img");
-      const samImg = $("home-samuel-img");
-      if (matImg) matImg.src = Lab.Sprites.getImageSrc("matheus", "vibrando");
-      if (samImg) samImg.src = Lab.Sprites.getImageSrc("samuel", "vibrando");
+      if (matImg) {
+        matImg.src = Lab.Sprites.getImageSrc("matheus", "vibrando");
+        matImg.classList.add("is-speaking");
+      }
+      if (samImg) {
+        samImg.src = Lab.Sprites.getImageSrc("samuel", "vibrando");
+      }
       stageEl.classList.add("launching");
 
       if (bubble) {
         bubble.innerHTML = `
-          <span class="speech-author">Prof. Matheus • Professor de Informática</span>
-          Tudo pronto, <strong>${first}</strong>! Embarcando na nossa Visita Técnica Virtual pelas 3 empresas!
+          <span class="speech-author">Prof. Matheus &amp; Prof. Samuel</span>
+          <div id="home-launch-text" style="min-height:48px"></div>
+          <div class="launch-callout-actions">
+            <button type="button" id="btn-launch-continue" class="btn-cta btn-pulse-guide" style="padding:11px 24px;font-size:0.95rem">
+              Continuar para o Roteiro →
+            </button>
+          </div>
         `;
         bubble.classList.remove("hidden");
-      }
-
-      const t = setTimeout(() => {
+        const lTextEl = $("home-launch-text");
+        const launchMsg = `Tudo pronto, <strong>${first}</strong>! Embarcando agora na <strong>Jornada Virtual IIoT SENAI</strong> pelas 3 empresas parceiras!`;
+        const launchTw = Lab.Sprites.typewrite(lTextEl, launchMsg, {
+          speedMs: 20,
+          onDone: () => {
+            if (matImg) matImg.classList.remove("is-speaking");
+          }
+        });
+        activeCleanups.push(() => launchTw.cancel());
+        $("btn-launch-continue").onclick = () => go("chapters");
+      } else {
         go("chapters");
-      }, 900);
-      activeCleanups.push(() => clearTimeout(t));
+      }
     }
 
     $("btn-play").onclick = startJourney;
@@ -297,7 +371,7 @@
 
     if (playIntro) {
       let stepIdx = 0;
-      let stepTimer = null;
+      let narrateTw = null;
 
       const reveal = (id, spotlight = false) => {
         const el = $(id);
@@ -311,37 +385,43 @@
       const setSpeech = (html, mood = "apresentando") => {
         const tEl = $("matheus-ch-text");
         const imgEl = $("matheus-ch-img");
-        if (imgEl) imgEl.src = Lab.Sprites.getImageSrc("matheus", mood);
+        if (imgEl) {
+          imgEl.src = Lab.Sprites.getImageSrc("matheus", mood);
+          imgEl.classList.add("is-speaking");
+        }
         if (!tEl) return;
-        tEl.classList.remove("speech-text-swap");
-        void tEl.offsetWidth;
-        tEl.innerHTML = html;
-        tEl.classList.add("speech-text-swap");
+        if (narrateTw) narrateTw.cancel();
+        narrateTw = Lab.Sprites.typewrite(tEl, html, {
+          speedMs: 20,
+          onDone: () => {
+            if (imgEl) imgEl.classList.remove("is-speaking");
+          }
+        });
       };
 
       const steps = [
         () => {
           reveal("ch-title-el");
-          setTimeout(() => reveal("ch-sub-el"), 260);
-          setSpeech(`Fala, <strong>${fname}</strong>! Hoje nossa aula é uma <strong>Visita Técnica Virtual</strong> por 3 empresas reais de automação.`, "apresentando");
+          setTimeout(() => reveal("ch-sub-el"), 240);
+          setSpeech(`Fala, <strong>${fname}</strong>! Hoje nossa aula é uma <strong>Jornada Técnica Virtual</strong> por 3 empresas reais. Leia com calma e clique em <strong>Próximo</strong>!`, "apresentando");
         },
         () => {
           reveal("ch-card-1", true);
-          setSpeech(`<strong>1ª Parada — LogiTech Minas:</strong> vamos começar pelo básico essencial: <strong>Lógica de Selo</strong> na esteira de seleção!`, "apresentando");
+          setSpeech(`<strong>1ª Parada — LogiTech Minas:</strong> começamos pelo fundamento nº 1: <strong>Lógica de Selo</strong> na esteira de seleção em 3D!`, "apresentando");
         },
         () => {
           reveal("ch-card-2", true);
-          setSpeech(`<strong>2ª Parada — MetalForça Motores:</strong> evoluímos para <strong>Intertravamento Cruzado</strong> na partida reversora 380V.`, "apresentando");
+          setSpeech(`<strong>2ª Parada — MetalForça Motores:</strong> evoluímos para <strong>Intertravamento Cruzado K1 ⊗ K2</strong> no motor trifásico 380V.`, "apresentando");
         },
         () => {
           reveal("ch-card-3", true);
           reveal("ch-footer-el");
-          setSpeech(`<strong>3ª Parada — HidraQuímica:</strong> fechamos com o processo completo do Tanque TQ-02. Clique em <strong>Visitar Empresa</strong> no Capítulo 1!`, "vibrando");
+          setSpeech(`<strong>3ª Parada — HidraQuímica:</strong> fechamos com o processo completo do Tanque TQ-02. Clique em <strong>Concluir ✓</strong> e visite o Capítulo 1!`, "vibrando");
         }
       ];
 
       function finishIntro() {
-        if (stepTimer) clearTimeout(stepTimer);
+        if (narrateTw) narrateTw.cancel();
         ["ch-title-el", "ch-sub-el", "ch-card-1", "ch-card-2", "ch-card-3", "ch-footer-el"].forEach((id) => reveal(id, false));
         document.querySelectorAll(".ch-card.narrate-spotlight").forEach((c) => c.classList.remove("narrate-spotlight"));
         const ctrl = $("matheus-ch-controls");
@@ -352,7 +432,6 @@
       }
 
       function runStep() {
-        if (stepTimer) clearTimeout(stepTimer);
         if (stepIdx >= steps.length) {
           finishIntro();
           return;
@@ -360,21 +439,22 @@
         steps[stepIdx]();
         const isLast = stepIdx === steps.length - 1;
         const btnNext = $("btn-narrate-next");
-        if (btnNext) btnNext.textContent = isLast ? "Concluir ✓" : "Próximo ›";
+        if (btnNext) btnNext.textContent = isLast ? "Concluir Roteiro ✓" : "Próximo ›";
         stepIdx++;
-        stepTimer = setTimeout(() => {
-          if (stepIdx <= steps.length) runStep();
-        }, 3600);
       }
 
       $("btn-narrate-next").onclick = () => {
+        if (narrateTw && !narrateTw.isDone()) {
+          narrateTw.finishNow();
+          return;
+        }
         if (stepIdx >= steps.length) finishIntro();
         else runStep();
       };
       $("btn-narrate-skip").onclick = finishIntro;
 
       activeCleanups.push(() => {
-        if (stepTimer) clearTimeout(stepTimer);
+        if (narrateTw) narrateTw.cancel();
       });
 
       runStep();
@@ -434,17 +514,53 @@
               <div class="mission-steps stagger-5" aria-label="Progresso das missões">${missionDots(sc, s.activeMission)}</div>
             </div>
           </div>
-          <div class="mission-actor actor-enter">
+          <div id="mission-actor-box" class="mission-actor actor-enter">
             <div class="speech-bubble tail-right bubble-pop">
               <span class="speech-author">${speakerName} • ${speakerRole}</span>
-              ${personalSpeech}
+              <div id="mission-intro-speech"></div>
             </div>
-            <img src="${Lab.Sprites.getImageSrc(speakerKey, "apresentando")}" alt="${speakerName}" />
+            <img id="mission-intro-img" src="${Lab.Sprites.getImageSrc(speakerKey, "apresentando")}" alt="${speakerName}" class="is-speaking" />
           </div>
         </section>`;
+      const introSpeechEl = $("mission-intro-speech");
+      const introImgEl = $("mission-intro-img");
+      const actorBox = $("mission-actor-box");
+      let entering = false;
+      const introTw = Lab.Sprites.typewrite(introSpeechEl, personalSpeech, {
+        speedMs: 20,
+        onDone: () => {
+          if (introImgEl && !entering) introImgEl.classList.remove("is-speaking");
+        }
+      });
+      activeCleanups.push(() => introTw.cancel());
+
       $("btn-start").onclick = () => {
-        inMission = true;
-        render();
+        if (entering) {
+          inMission = true;
+          render();
+          return;
+        }
+        entering = true;
+        introTw.cancel();
+        if (introImgEl) {
+          introImgEl.src = Lab.Sprites.getImageSrc(speakerKey, "vibrando");
+          introImgEl.classList.add("is-speaking");
+        }
+        if (actorBox) actorBox.classList.add("celebrating");
+        const enterBtn = $("btn-start");
+        if (enterBtn) enterBtn.textContent = "⚡ Entrando na Planta...";
+        if (introSpeechEl) {
+          Lab.Sprites.typewrite(
+            introSpeechEl,
+            `Bora para o chão de fábrica, <strong>${fname || "visitante"}</strong>! Atenção total à segurança e boa prática!`,
+            { speedMs: 18 }
+          );
+        }
+        const t = setTimeout(() => {
+          inMission = true;
+          render();
+        }, 1100);
+        activeCleanups.push(() => clearTimeout(t));
       };
       return;
     }
@@ -521,8 +637,29 @@
         };
       }
       if (Lab.Tour && steps && steps.length) {
-        const t = setTimeout(() => Lab.Tour.start(tourId, steps), 420);
-        activeCleanups.push(() => clearTimeout(t));
+        let canceled = false;
+        const startIfModalClosed = () => {
+          if (canceled) return;
+          const modalEl = $("modal-overlay");
+          if (modalEl && !modalEl.classList.contains("hidden")) {
+            const onDismiss = () => {
+              setTimeout(() => {
+                if (!canceled) Lab.Tour.start(tourId, steps);
+              }, 120);
+            };
+            const okB = $("modal-ok");
+            const clB = $("modal-close");
+            if (okB) okB.addEventListener("click", onDismiss, { once: true });
+            if (clB) clB.addEventListener("click", onDismiss, { once: true });
+          } else {
+            Lab.Tour.start(tourId, steps);
+          }
+        };
+        const t = setTimeout(startIfModalClosed, 420);
+        activeCleanups.push(() => {
+          canceled = true;
+          clearTimeout(t);
+        });
       }
     };
 
@@ -563,7 +700,7 @@
       Lab.State.completeChapter(sc.chapter);
       inMission = false;
       const allDone = Lab.State.get().completedChapters.length >= Lab.Scenarios.all().length;
-      if (allDone && Lab.Certificate && Lab.Certificate.openCeremony) {
+      if ((allDone || sc.chapter === 3) && Lab.Certificate && Lab.Certificate.openCeremony) {
         go("chapters");
         Lab.Certificate.openCeremony();
       } else {

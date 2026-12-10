@@ -72,22 +72,72 @@
 }
 
 /* Transição gamificada suave ao clicar em JOGAR na Home (sem giro no eixo X/Y feio) */
-.home-stage.launching .home-copy {
-  animation: fadeOutUp 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.home-stage.launching .home-copy,
+.home-stage.launching .home-welcome-bubble {
+  animation: fadeOutUp 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   pointer-events: none;
 }
 
-.home-stage.launching .duo-member.spin-target img {
-  animation: celebrateGlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.home-stage.launching .duo-member img {
+  animation: celebrateGlow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Balão de embarque na esquerda da Home (nunca sobrepõe os sprites à direita!) */
 .launch-callout {
   position: absolute;
   z-index: 10;
-  right: max(18%, 260px);
-  top: 16%;
-  max-width: 320px;
-  animation: popBubble 0.35s ease both;
+  left: max(36px, calc((100vw - 1380px) / 2 + 48px));
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 470px;
+  width: calc(100vw - 64px);
+  padding: 22px 24px;
+  animation: popBubble 0.38s ease both;
+}
+
+.launch-callout-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Sprites vivos na Home e enquanto professores digitam */
+@keyframes actorBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-5px) scale(1.012); }
+}
+
+@keyframes actorTalk {
+  0%, 100% { transform: translateY(0) scale(1); }
+  25%      { transform: translateY(-4px) scale(1.015); }
+  75%      { transform: translateY(-2px) scale(1.008); }
+}
+
+.duo-member.alive img {
+  animation: actorBreathe 4.2s ease-in-out infinite;
+}
+.duo-member.alive-delay img {
+  animation: actorBreathe 4.2s ease-in-out 1.4s infinite;
+}
+.is-speaking {
+  animation: actorTalk 0.9s ease-in-out infinite !important;
+}
+
+.mission-actor.celebrating img {
+  animation: celebrateGlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+/* Cursor máquina de escrever */
+@keyframes twBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.tw-cursor {
+  display: inline-block;
+  color: #38bdf8;
+  font-weight: 900;
+  margin-left: 2px;
+  animation: twBlink 0.7s steps(2, end) infinite;
 }
 
 /* Campo de Nome do Aluno na Home */
@@ -268,7 +318,7 @@
 }
 
 .coach-char-img {
-  height: 245px;
+  height: 180px;
   width: auto;
   display: block;
   filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.38));
@@ -285,8 +335,8 @@
 }
 
 .coach-bubble {
-  max-width: 350px;
-  margin-bottom: 34px;
+  max-width: 330px;
+  margin-bottom: 18px;
   pointer-events: auto;
   border-color: rgba(56, 189, 248, 0.65);
   background: rgba(7, 13, 26, 0.96);
@@ -422,9 +472,12 @@
     bottom: 12px;
   }
   .launch-callout {
-    left: 20px;
-    right: 20px;
-    top: 12%;
-    max-width: none;
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    margin: 18px auto;
+    width: calc(100% - 32px);
+    max-width: 440px;
   }
 }

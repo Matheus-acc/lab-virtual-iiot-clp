@@ -120,7 +120,7 @@
 
         <!-- Descrição das competências conquistadas -->
         <text x="800" y="556" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="23" text-anchor="middle">
-          pela conclusão integral dos desafios práticos do <tspan fill="#38bdf8" font-weight="700">Lab Virtual IIoT / CLP</tspan>,
+          pela conclusão integral dos desafios práticos da <tspan fill="#38bdf8" font-weight="700">Jornada Virtual IIoT SENAI</tspan>,
         </text>
         <text x="800" y="592" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="23" text-anchor="middle">
           demonstrando domínio em Segurança Industrial (NR-12), Programação Ladder e Operação Supervisória.
@@ -217,7 +217,7 @@
     wrap.innerHTML = `
       <div class="cert-modal">
         <div class="cert-modal-top">
-          <h3>🎓 Certificado Oficial — Lab Virtual IIoT / CLP</h3>
+          <h3>🎓 Certificado Oficial — Jornada Virtual IIoT SENAI</h3>
           <button type="button" id="btn-cert-close" class="btn-icon" aria-label="Fechar">✕</button>
         </div>
         <div id="cert-print-area" class="cert-stage ${spinReveal ? "spin-reveal" : ""}">
@@ -249,10 +249,11 @@
   }
 
   /**
-   * Cerimônia Gamificada de Encerramento:
-   * Passo 0: Samuel vibra e parabeniza o aluno.
-   * Passo 1: Matheus completa e entrega a caixa de presente.
-   * Passo 2: Caixa de presente pulsante -> clique revela o certificado girando!
+   * Cerimônia Cinematográfica Full-Screen:
+   * - Fundo da indústria limpo + Prof. Samuel à esquerda (sem espelhar camisa SENAI)
+   *   e Prof. Matheus à direita voltados um para o outro como num filme.
+   * - Diálogo digitado com avanço manual até revelar o pop-up central do Presente.
+   * - Clique no presente abre o certificado subindo e girando!
    */
   function openCeremony() {
     const s = Lab.State.get();
@@ -264,67 +265,138 @@
 
     const wrap = document.createElement("div");
     wrap.id = "cert-overlay";
-    wrap.className = "cert-overlay";
+    wrap.className = "cine-overlay";
     document.body.appendChild(wrap);
 
-    const samImg = Lab.Sprites ? Lab.Sprites.getImageSrc("samuel", "vibrando") : "assets/characters/samuel-vibrando.png";
-    const matImg = Lab.Sprites ? Lab.Sprites.getImageSrc("matheus", "vibrando") : "assets/characters/matheus-vibrando.png";
+    const lines = [
+      {
+        speaker: "samuel",
+        author: "Prof. Samuel • Automação Industrial",
+        moodSam: "vibrando",
+        moodMat: "apresentando",
+        text: `Matheus, olha o nível técnico que <strong>${fname}</strong> atingiu hoje! Passou pelas 3 empresas, destravou cada painel NR-12 em 3D e botou as plantas para rodar!`
+      },
+      {
+        speaker: "matheus",
+        author: "Prof. Matheus • Informática & IIoT",
+        moodSam: "apresentando",
+        moodMat: "vibrando",
+        text: `Verdade, Samuel! E ainda endereçou as tags no CLP 3D, programou Lógica de Selo, Intertravamento e Comparador e validou tudo na prática!`
+      },
+      {
+        speaker: "samuel",
+        author: "Prof. Samuel • Automação Industrial",
+        moodSam: "vibrando",
+        moodMat: "vibrando",
+        text: `Parabéns, <strong>${escapeXml(fullName)}</strong>! Você concluiu a <strong>Jornada Virtual IIoT SENAI</strong> com <strong>${s.xp} XP</strong>!`
+      },
+      {
+        speaker: "matheus",
+        author: "Prof. Matheus • Informática & IIoT",
+        moodSam: "vibrando",
+        moodMat: "vibrando",
+        text: `E como reconhecimento dessa conquista, nós dois preparamos um presente especial bem aqui na sua frente...`
+      }
+    ];
 
-    let phase = 0;
+    let step = 0; // 0..3 diálogo | 4 pop-up do presente
+    let activeTw = null;
 
-    function renderPhase() {
-      if (phase === 0) {
-        wrap.innerHTML = `
-          <div class="cert-modal">
-            <div class="cert-modal-top">
-              <h3>🏆 Visita Técnica Virtual Concluída!</h3>
-              <button type="button" id="cer-close" class="btn-icon">✕</button>
-            </div>
-            <div class="ceremony-stage">
-              <div class="ceremony-duo">
-                <img src="${samImg}" alt="Prof. Samuel comemorando" />
-                <img src="${matImg}" alt="Prof. Matheus comemorando" />
-              </div>
-              <div class="ceremony-speech">
-                <span class="ceremony-speaker">Prof. Samuel • Professor de Automação</span>
-                Parabéns, <strong>${fullName}</strong>! Você passou pelas 3 empresas parceiras, destravou painéis NR-12 em 3D e botou cada linha para rodar com segurança!
-              </div>
-              <button type="button" id="cer-next" class="btn-cta btn-pulse-guide">Ouvir Prof. Matheus ›</button>
-            </div>
-          </div>`;
-        document.getElementById("cer-close").onclick = () => wrap.remove();
-        document.getElementById("cer-next").onclick = () => { phase = 1; renderPhase(); };
-      } else if (phase === 1) {
-        wrap.innerHTML = `
-          <div class="cert-modal">
-            <div class="cert-modal-top">
-              <h3>🏆 Visita Técnica Virtual Concluída!</h3>
-              <button type="button" id="cer-close" class="btn-icon">✕</button>
-            </div>
-            <div class="ceremony-stage">
-              <div class="ceremony-duo">
-                <img src="${samImg}" alt="Prof. Samuel comemorando" />
-                <img src="${matImg}" alt="Prof. Matheus comemorando" />
-              </div>
-              <div class="ceremony-speech">
-                <span class="ceremony-speaker" style="color:#38bdf8">Prof. Matheus • Professor de Informática</span>
-                E você ainda endereçou tags, programou Selo e Intertravamento no TIA Portal e testou em campo, <strong>${fname}</strong>! Preparamos um presente especial pelo seu desempenho (${s.xp} XP):
-              </div>
-              <button type="button" id="cer-open-gift" class="gift-box-btn">
-                <span class="gift-emoji">🎁</span>
-                <strong>Clique para abrir seu Certificado!</strong>
-              </button>
-            </div>
-          </div>`;
-        document.getElementById("cer-close").onclick = () => wrap.remove();
+    function destroy() {
+      if (activeTw) activeTw.cancel();
+      wrap.remove();
+    }
+
+    function render() {
+      if (activeTw) activeTw.cancel();
+      const isGift = step >= lines.length;
+      const cur = isGift ? null : lines[step];
+
+      const samMood = isGift ? "vibrando" : cur.moodSam;
+      const matMood = isGift ? "vibrando" : cur.moodMat;
+      const samSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("samuel", samMood) : "assets/characters/samuel-vibrando.png";
+      const matSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("matheus", matMood) : "assets/characters/matheus-vibrando.png";
+
+      const samCls = isGift ? "celebrating" : cur.speaker === "samuel" ? "speaking" : "listening";
+      const matCls = isGift ? "celebrating" : cur.speaker === "matheus" ? "speaking" : "listening";
+
+      wrap.innerHTML = `
+        <div class="cine-bg"></div>
+        <div class="cine-vignette"></div>
+
+        <div class="cine-topbar">
+          <span class="cine-badge">🏆 JORNADA VIRTUAL IIoT SENAI — FORMATURA</span>
+          <button type="button" id="cer-close" class="btn-icon" aria-label="Fechar">✕</button>
+        </div>
+
+        <div class="cine-actors-row" aria-label="Prof. Samuel e Prof. Matheus comemorando">
+          <div class="cine-actor left ${samCls}">
+            <img src="${samSrc}" alt="Prof. Samuel" />
+          </div>
+          <div class="cine-actor right ${matCls}">
+            <img src="${matSrc}" alt="Prof. Matheus" />
+          </div>
+        </div>
+
+        ${
+          isGift
+            ? `<div class="cine-gift-stage">
+                 <div class="cine-gift-popup">
+                   <button type="button" id="cer-open-gift" class="cine-gift-btn">
+                     <img src="assets/ui/gift-box.png" alt="Caixa de Presente" class="cine-gift-img" />
+                     <span style="font-size:1.15rem;font-weight:900;color:#fde68a">🎁 SEU CERTIFICADO CHEGOU!</span>
+                     <span class="btn-gold btn-pulse-guide">Clique no presente para abrir!</span>
+                   </button>
+                 </div>
+               </div>`
+            : `<div class="cine-dialogue-wrap">
+                 <div class="cine-dialogue-box">
+                   <div class="cine-dialogue-head">
+                     <span class="cine-speaker-pill ${cur.speaker}">${cur.author}</span>
+                     <span class="cine-step-dots">Cena ${step + 1} / ${lines.length}</span>
+                   </div>
+                   <div id="cine-dialogue-text" class="cine-dialogue-text"></div>
+                   <div class="cine-dialogue-actions">
+                     <button type="button" id="cer-skip" class="btn-ghost btn-sm">Pular p/ Presente »</button>
+                     <button type="button" id="cer-next" class="btn-cta btn-pulse-guide" style="padding:10px 22px;font-size:0.9rem">
+                       ${step === lines.length - 1 ? "Revelar Presente 🎁" : "Continuar ›"}
+                     </button>
+                   </div>
+                 </div>
+               </div>`
+        }
+      `;
+
+      document.getElementById("cer-close").onclick = destroy;
+
+      if (isGift) {
         document.getElementById("cer-open-gift").onclick = () => {
-          wrap.remove();
+          destroy();
           openCertificateModal(true);
+        };
+      } else {
+        const txtEl = document.getElementById("cine-dialogue-text");
+        if (Lab.Sprites && Lab.Sprites.typewrite) {
+          activeTw = Lab.Sprites.typewrite(txtEl, cur.text, { speedMs: 19 });
+        } else {
+          txtEl.innerHTML = cur.text;
+        }
+        document.getElementById("cer-skip").onclick = () => {
+          step = lines.length;
+          render();
+        };
+        document.getElementById("cer-next").onclick = () => {
+          if (activeTw && !activeTw.isDone()) {
+            activeTw.finishNow();
+            return;
+          }
+          step++;
+          render();
         };
       }
     }
 
-    renderPhase();
+    render();
   }
 
   Lab.Certificate = {

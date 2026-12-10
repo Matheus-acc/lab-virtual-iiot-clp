@@ -1,6 +1,6 @@
-# Lab Virtual IIoT / CLP — SENAI Trilhas de Futuro
+# Jornada Virtual IIoT SENAI — Trilhas de Futuro
 
-Plataforma web educacional e gamificada para prática de **Segurança Industrial (NR-12)**, **Programação de CLP (Ladder IEC 61131-3)** e **Operação de IHM / Supervisório Web estilo Factory I/O** com integração real de hardware (**ESP32 / Wokwi via MQTT**), desenvolvida para integração entre cursos técnicos de **Desenvolvimento de Sistemas / Informática** e **Automação Industrial**, além de laboratório de campo em **Indústria 4.0 (IIoT)**.
+Plataforma web educacional e gamificada para prática de **Segurança Industrial (NR-12)**, **Programação de CLP (Ladder IEC 61131-3)** e **Operação de IHM / Fábrica 3D ao vivo** com integração real de hardware (**ESP32 / Wokwi via MQTT**), desenvolvida para integração entre cursos técnicos de **Desenvolvimento de Sistemas / Informática** e **Automação Industrial**, além de laboratório de campo em **Indústria 4.0 (IIoT)**.
 
 ---
 

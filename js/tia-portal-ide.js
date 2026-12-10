@@ -2,15 +2,12 @@
   const Lab = (global.LabIIoT = global.LabIIoT || {});
 
   /**
-   * IDE Profissional de CLP estilo TIA Portal (com Bootstrap 5 + CLP 3D + Factory I/O):
-   * - Esquerda: Project Tree (Devices & networks com IP, PLC tags manuais, Main [OB1], Factory I/O Live)
-   * - Topo: Barra de instruções favoritas fixadas + Compilar + Download + Upload
-   * - Centro: Canvas em branco para construir as Networks com sugestões + Mapeamento manual de I/Q/M
-   * - Direita: Drawer com CLP 3D ao vivo, Catálogo de Instruções e Watch Table
-   * - Rodapé: Info / Diagnostics
+   * IDE Profissional 3D-First em Estúdio Branco (Sem Project Tree):
+   * - Esquerda: CLP 3D CPU 1215C grande em fundo branco (clicável para configurar Tags & IP)
+   * - Direita: Editor Ladder OB1 intuitivo OU Bancada de Teste Ao Vivo (sem poluição)
+   * - Modal: Configuração Manual de Tags (%I, %Q, %M) + IP PROFINET ao clicar no CLP
    */
   function mount(slot, ctx, spec) {
-    // Endereços disponíveis para o aluno vincular manualmente
     const INPUT_ADDRS = ["%I0.0", "%I0.1", "%I0.2", "%I0.3", "%I0.4", "%I0.5"];
     const OUTPUT_ADDRS = ["%Q0.0", "%Q0.1", "%Q0.2", "%Q0.3"];
     const MEM_ADDRS = ["%M0.0", "%M0.1", "%M0.2", "%M0.3"];
@@ -18,16 +15,14 @@
     const savedMap = Lab.State && Lab.State.getMappedTags ? Lab.State.getMappedTags(ctx.scenarioId) : null;
     const savedProg = Lab.State && Lab.State.getPlcProgram ? Lab.State.getPlcProgram(ctx.scenarioId) : null;
 
-    // Tabela de Tags do aluno (começa SEM endereço definido para forçar o mapeamento manual!)
     const tags = spec.tags.map((t) => ({
       ...t,
-      addr: (savedMap && savedMap[t.key]) || "" // "" = Não mapeado
+      addr: (savedMap && savedMap[t.key]) || ""
     }));
 
-    // Estado da IDE
     const ide = {
-      activeView: "tags", // 'tags' | 'ob1' | 'devices' | 'factoryio'
-      rightTab: "plc3d",  // 'plc3d' | 'instr' | 'watch'
+      activeView: "ob1", // 'ob1' | 'live'
+      tagsModalOpen: false,
       activeNetIdx: 0,
       branchInsertMode: false,
       plcIp: (savedProg && savedProg.ip) || "192.168.0.1",
@@ -37,28 +32,25 @@
       plcRunning: false,
       downloadedSnapshot: savedProg
         ? JSON.stringify({ ip: savedProg.ip, tags: savedProg.tagMap || savedMap || {}, networks: savedProg.networks })
-        : null, // usado pelo Upload
+        : null,
       diagnostics: [
-        { type: "info", msg: "Projeto aberto. Passo 1: Vincule os endereços (%I, %Q, %M) em 'PLC tags' antes de programar o Main [OB1]." }
+        { type: "info", msg: "Passo 1: Clique no CLP 3D à esquerda (ou em '1. Configurar Tags') para endereçar entradas e saídas (%I / %Q / %M)." }
       ],
-      // Redes em branco para construção do aluno
       networks: spec.networks.map((n) => ({
         id: n.id,
         title: n.title,
         hint: n.hint,
         supportsBranch: !!n.supportsBranch,
         supportsCmp: !!n.supportsCmp,
-        branch: [], // [{ op: 'NA'|'NF', tagKey }]
-        series: [], // [{ kind:'contact', op:'NA'|'NF', tagKey } | { kind:'cmp', minHz:'30', op:'AND', maxHz:'60' }]
-        coil: null  // { tagKey }
+        branch: [],
+        series: [],
+        coil: null
       })),
-      // Estados simulados ao vivo para Watch Table & Factory I/O
-      simInputs: {}, // tagKey -> boolean
+      simInputs: {},
       simOutputs: {},
       simFreq: 45
     };
 
-    // Inicializa I0.0 (Segurança NR-12 vinda da Missão 1) como 1 na simulação Factory I/O
     tags.forEach((t) => {
       if (t.defaultSimOn) ide.simInputs[t.key] = true;
     });
@@ -70,7 +62,7 @@
       mood: "apresentando",
       role: "Professor de Informática",
       text: spec.introSpeech,
-      autoHideMs: 9500
+      autoHideMs: 11500
     });
 
     function tagByKey(k) {
@@ -81,54 +73,16 @@
       return tags.filter((t) => !!t.addr);
     }
 
-    function tagLabel(k) {
-      const t = tagByKey(k);
-      if (!t) return "-- Selecione --";
-      return `${t.addr || "??"} "${t.name}"`;
-    }
-
-    /* ---------------- Avaliador / Scanner Ladder Ao Vivo (Factory I/O) ---------------- */
     function evalLiveScan() {
       if (Lab.PlcRuntime && Lab.PlcRuntime.scan) {
         Lab.PlcRuntime.scan(ide.networks, tags, ide.simInputs, ide.simOutputs, ide.simFreq);
-      } else {
-        const valOf = (k) => {
-          const t = tagByKey(k);
-          if (!t) return false;
-          if (t.kind === "Q" || t.kind === "M") return !!ide.simOutputs[k];
-          return !!ide.simInputs[k];
-        };
-        ide.networks.forEach((net) => {
-          let power = true;
-          if (net.branch.length > 0) {
-            power = net.branch.some((b) => {
-              const v = valOf(b.tagKey);
-              return b.op === "NF" ? !v : v;
-            });
-          } else if (net.series.length === 0) {
-            power = false;
-          }
-          net.series.forEach((blk) => {
-            if (blk.kind === "cmp") {
-              const c1 = ide.simFreq < Number(blk.minHz);
-              const c2 = ide.simFreq > Number(blk.maxHz);
-              const ok = blk.op === "OR" ? c1 || c2 : c1 && c2;
-              power = power && ok;
-            } else {
-              const v = valOf(blk.tagKey);
-              power = power && (blk.op === "NF" ? !v : v);
-            }
-          });
-          if (net.coil && net.coil.tagKey) ide.simOutputs[net.coil.tagKey] = power;
-        });
       }
-
       updatePlc3DLeds();
     }
 
     function updatePlc3DLeds() {
       if (!plc3d) return;
-      const inLeds = [0, 1, 2, 3, 4].map((idx) => {
+      const inLeds = [0, 1, 2, 3, 4, 5].map((idx) => {
         const addr = `%I0.${idx}`;
         const t = tags.find((x) => x.addr === addr);
         return t ? !!ide.simInputs[t.key] : false;
@@ -147,26 +101,23 @@
       });
     }
 
-    /* ---------------- Compilador Profissional (Tags + Networks) ---------------- */
     function compileProject() {
       const diags = [];
       let errors = 0;
 
-      // 1. Validar mapeamento manual de endereços e duplicatas
       const usedAddrs = new Map();
       tags.forEach((t) => {
         if (!t.addr) {
           errors++;
-          diags.push({ type: "err", msg: `ERRO [PLC Tags]: Dispositivo "${t.name}" está sem endereço físico (${t.kind}) atribuído!` });
+          diags.push({ type: "err", msg: `ERRO [Tags]: "${t.name}" ainda está sem endereço físico (${t.kind})! Clique no CLP 3D para definir.` });
         } else if (usedAddrs.has(t.addr)) {
           errors++;
-          diags.push({ type: "err", msg: `ERRO [PLC Tags]: Conflito de endereço ${t.addr} duplicado entre "${usedAddrs.get(t.addr)}" e "${t.name}"!` });
+          diags.push({ type: "err", msg: `ERRO [Tags]: Endereço ${t.addr} duplicado entre "${usedAddrs.get(t.addr)}" e "${t.name}".` });
         } else {
           usedAddrs.set(t.addr, t.name);
         }
       });
 
-      // 2. Validar cada Network usando a regra pedagógica do cenário (Selo, Intertravamento, etc.)
       spec.networks.forEach((rule, i) => {
         const net = ide.networks[i];
         const res = rule.validate(net, tags);
@@ -182,14 +133,13 @@
       ide.compiledOk = errors === 0;
 
       if (ide.compiledOk) {
-        diags.unshift({ type: "ok", msg: "Compilação concluída: 0 Erros, 0 Avisos. Pronto para Download no CLP!" });
-        ctx.publish({ topic: `${spec.topicPrefix}/plc/compile`, tag: "OB1_BUILD", value: "0_ERR", level: "OK", message: "Compilação TIA Portal aprovada" });
+        diags.unshift({ type: "ok", msg: "Compilação concluída: 0 Erros, 0 Avisos. Clique em 'Download p/ CLP'!" });
+        ctx.publish({ topic: `${spec.topicPrefix}/plc/compile`, tag: "OB1_BUILD", value: "0_ERR", level: "OK", message: "Compilação aprovada" });
         ctx.setDialogue({
           speaker: "matheus",
           mood: "vibrando",
           role: "Professor de Informática",
-          text: "Compilação limpa — 0 Erros! Agora clique em 'Download p/ CLP' na barra superior para carregar o programa na CPU e liberar a fábrica!",
-          autoHideMs: 8500
+          text: "Compilação limpa — 0 Erros! Agora clique em 'Download p/ CLP' para acender o LED RUN verde e liberar os testes!"
         });
       } else {
         ide.downloadedOk = false;
@@ -200,8 +150,7 @@
           speaker: "matheus",
           mood: "decepcionado",
           role: "Professor de Informática",
-          text: `Ops, o compilador acusou ${errors} erro(s)! ${firstErr.msg}`,
-          autoHideMs: 11000
+          text: `O compilador encontrou ${errors} ajuste(s): ${firstErr.msg}`
         });
       }
       render();
@@ -230,24 +179,24 @@
       ide.downloadedSnapshot = JSON.stringify({ ip: ide.plcIp, tags: mapObj, networks: programSnapshot.networks });
       ide.downloadedOk = true;
       ide.plcRunning = true;
+      ide.activeView = "live";
       evalLiveScan();
       ide.diagnostics.unshift({
         type: "ok",
-        msg: `DOWNLOAD CONCLUÍDO → CPU (${ide.plcIp}) entrou em modo RUN! Teste no 'Factory I/O Live' ou avance para a fábrica.`
+        msg: `DOWNLOAD CONCLUÍDO → CPU (${ide.plcIp}) em RUN! Teste suas entradas à direita ou avance para a Fábrica 3D!`
       });
       ctx.setDialogue({
         speaker: "matheus",
         mood: "vibrando",
         role: "Professor de Informática",
-        text: "Download concluído e LED RUN aceso no CLP 3D! Teste suas botoeiras na aba 'Factory I/O Live' ou clique em 'Ir p/ Fábrica'!",
-        autoHideMs: 9000
+        text: "Programa gravado e CLP em RUN! Teste as botoeiras na bancada ao vivo ao lado ou clique em 'Ir p/ Fábrica 3D'!"
       });
       render();
     }
 
     function uploadFromPlc() {
       if (!ide.downloadedSnapshot) {
-        ide.diagnostics.unshift({ type: "err", msg: "UPLOAD: O CLP ainda está vazio. Faça um Download primeiro!" });
+        ide.diagnostics.unshift({ type: "err", msg: "UPLOAD: O CLP está vazio — faça o Download primeiro!" });
         render();
         return;
       }
@@ -255,11 +204,10 @@
       tags.forEach((t) => { t.addr = (snap.tags && snap.tags[t.key]) || ""; });
       if (snap.ip) ide.plcIp = snap.ip;
       ide.networks = snap.networks;
-      ide.diagnostics.unshift({ type: "info", msg: `UPLOAD CONCLUÍDO ← Programa recuperado da memória da CPU (${ide.plcIp})!` });
+      ide.diagnostics.unshift({ type: "info", msg: `UPLOAD CONCLUÍDO ← Programa recuperado da CPU (${ide.plcIp})!` });
       render();
     }
 
-    /* ---------------- Edição de Blocos na Network ---------------- */
     function addBlockToNet(kind, op) {
       const net = ide.networks[ide.activeNetIdx];
       const avail = mappedTags();
@@ -280,8 +228,8 @@
       render();
     }
 
-    /* ---------------- Renderizadores das Abas Centrais ---------------- */
-    function renderTagsView() {
+    function renderTagsModal() {
+      if (!ide.tagsModalOpen) return "";
       const rows = tags
         .map((t) => {
           const pool = t.kind === "I" ? INPUT_ADDRS : t.kind === "Q" ? OUTPUT_ADDRS : MEM_ADDRS;
@@ -289,10 +237,10 @@
           return `
             <tr>
               <td><span class="badge ${badgeCls}">${t.kind === "I" ? "Entrada (DI)" : t.kind === "Q" ? "Saída (DO)" : "Memória (M)"}</span></td>
-              <td class="fw-bold text-light">${t.name}</td>
+              <td class="fw-bold text-dark">${t.name}</td>
               <td class="small text-secondary">${t.hardwareNote}</td>
-              <td style="width:170px">
-                <select class="form-select form-select-sm bg-dark text-light border-secondary tag-addr-sel" data-tag-key="${t.key}">
+              <td style="width:168px">
+                <select class="form-select form-select-sm bg-white text-dark border-secondary tag-addr-sel" data-tag-key="${t.key}">
                   <option value="">-- Definir ${t.kind} --</option>
                   ${pool.map((a) => `<option value="${a}" ${t.addr === a ? "selected" : ""}>${a}</option>`).join("")}
                 </select>
@@ -302,31 +250,45 @@
         .join("");
 
       return `
-        <div class="p-3 rounded-3 border border-secondary bg-dark bg-opacity-50">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <div>
-              <h5 class="mb-1 text-info">📋 PLC Tags — Vinculação Manual de Botoeiras, Sensores e Saídas</h5>
-              <p class="small text-secondary mb-0">
-                Defina manualmente o endereço físico (<code>%I</code>, <code>%Q</code>, <code>%M</code>) de cada dispositivo antes de programar o <strong>Main [OB1]</strong>.
-              </p>
+        <div id="tia-tags-backdrop" class="tia-tags-backdrop">
+          <div class="tia-tags-modal" role="dialog" aria-modal="true">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-3 border-bottom">
+              <div>
+                <h5 class="mb-0 text-primary fw-bold">⚙ Configuração do CLP — Tags (%I / %Q / %M) &amp; IP</h5>
+                <small class="text-secondary">Vincule cada botoeira, sensor e atuador ao borne desejado do S7-1200 CPU 1215C.</small>
+              </div>
+              <button type="button" id="btn-close-tags" class="btn btn-outline-secondary btn-sm">✕ Fechar</button>
             </div>
-            <div class="d-flex gap-2">
-              <button type="button" id="btn-add-mem" class="btn btn-outline-warning btn-sm">+ Nova Memória %M</button>
-              <button type="button" id="btn-go-ob1" class="btn btn-primary btn-sm btn-pulse-guide">Ir p/ Main [OB1] ›</button>
+
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label class="small fw-bold text-secondary">Endereço IP (PROFINET)</label>
+                <input id="inp-plc-ip" class="form-control form-control-sm bg-white text-dark" value="${ide.plcIp}" />
+              </div>
+              <div class="col-sm-6">
+                <label class="small fw-bold text-secondary">Máscara de Sub-rede</label>
+                <input id="inp-plc-sub" class="form-control form-control-sm bg-white text-dark" value="${ide.plcSubnet}" />
+              </div>
             </div>
-          </div>
-          <div class="table-responsive">
-            <table class="table table-dark table-hover table-sm align-middle mb-0">
-              <thead>
-                <tr class="text-info small">
-                  <th>Tipo</th>
-                  <th>Nome da Tag</th>
-                  <th>Dispositivo Físico na Planta</th>
-                  <th>Endereço CLP</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
+
+            <div class="table-responsive mb-3">
+              <table class="table table-light table-hover table-sm align-middle mb-0">
+                <thead>
+                  <tr class="small text-primary">
+                    <th>Tipo</th>
+                    <th>Nome da Tag</th>
+                    <th>Dispositivo Físico na Planta</th>
+                    <th>Endereço CLP</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <button type="button" id="btn-add-mem" class="btn btn-outline-warning btn-sm text-dark fw-bold">+ Nova Memória %M</button>
+              <button type="button" id="btn-apply-tags" class="btn btn-primary btn-sm fw-bold">✓ Aplicar e Ir p/ Ladder OB1 →</button>
+            </div>
           </div>
         </div>
       `;
@@ -355,10 +317,10 @@
       const branchHtml =
         net.branch.length > 0 || ide.branchInsertMode
           ? `<div class="tia-branch">
-               <span class="tia-branch-title">Ramo Paralelo (OR / Selo)</span>
+               <span class="tia-branch-title">Ramo Paralelo (Selo / OR)</span>
                ${
                  net.branch.length === 0
-                   ? `<span class="small text-primary">Clique em ─| |─ ou ─|/|─ acima para inserir aqui</span>`
+                   ? `<span class="small text-primary">Clique em "+ Contato NA" para inserir no ramo paralelo</span>`
                    : net.branch
                        .map(
                          (b, bi) => `
@@ -418,86 +380,68 @@
              <span class="tia-block-sym">──( )── BOBINA</span>
              ${makeTagSelect(net.coil.tagKey, `data-bind-coil="1"`)}
            </div>`
-        : `<span class="small text-secondary ms-auto">Adicione uma Bobina ─( )─ ao final</span>`;
+        : `<span class="small text-secondary ms-auto">Finalize adicionando <strong>+ Bobina ─( )─</strong></span>`;
 
       const isNetValid = avail.length >= tags.length && spec.networks[ide.activeNetIdx].validate(net, tags).ok;
 
       return `
         <div class="tia-ladder-sheet">
           <div class="tia-net-header">
-            <div>
-              <strong>Network ${ide.activeNetIdx + 1}: ${net.title}</strong>
-              <div class="small text-secondary">${net.hint}</div>
-            </div>
+            <strong>Network ${ide.activeNetIdx + 1}: ${net.title}</strong>
             <div class="tia-net-tabs">${tabs}</div>
           </div>
 
+          <div class="tia-hint-box">💡 <strong>Guia da Network:</strong> ${net.hint}</div>
+
           ${
             avail.length < tags.length
-              ? `<div class="alert alert-warning py-2 small mb-3">
-                   ⚠ Ainda faltam tags sem endereço! Volte em <strong>📋 PLC tags</strong> na árvore à esquerda para definir todos os endereços <code>%I</code> e <code>%Q</code>.
+              ? `<div class="alert alert-warning py-2 small mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                   <span>⚠ Defina primeiro os endereços das tags no CLP (${avail.length}/${tags.length} configuradas).</span>
+                   <button type="button" id="btn-inline-open-tags" class="btn btn-warning btn-sm fw-bold">⚙ Abrir Tags do CLP</button>
                  </div>`
               : ""
           }
+
+          <div class="tia-palette">
+            <button type="button" class="tia-instr-btn" data-add="contact:NA">+ ─| |─ Contato NA</button>
+            <button type="button" class="tia-instr-btn" data-add="contact:NF">+ ─|/|─ Contato NF</button>
+            ${
+              net.supportsBranch
+                ? `<button type="button" class="tia-instr-btn ${ide.branchInsertMode ? "active-mode" : ""}" data-toggle-branch="1">
+                     ${ide.branchInsertMode ? "✓ Inserindo no Selo (clique p/ sair)" : "┬ Ramo Paralelo (Selo)"}
+                   </button>`
+                : ""
+            }
+            ${net.supportsCmp ? `<button type="button" class="tia-instr-btn" data-add="cmp:0">+ [CMP] Faixa Hz</button>` : ""}
+            <button type="button" class="tia-instr-btn" data-add="coil:0">+ ─( )─ Bobina</button>
+            <button type="button" id="btn-clear-net" class="btn btn-outline-danger btn-sm ms-auto">🗑 Limpar Network</button>
+          </div>
 
           <div class="tia-rung-canvas ${isNetValid ? "energized" : ""}">
             ${branchHtml}
             ${seriesHtml}
             ${
               net.branch.length === 0 && net.series.length === 0 && !net.coil
-                ? `<span class="small text-secondary">Área em branco — clique nas instruções da barra superior (<code>─| |─</code>, <code>┬ Selo</code>, <code>─( )─</code>) para montar esta Network.</span>`
+                ? `<span class="small text-secondary">Network em branco — clique nos botões acima para montar sua lógica passo a passo.</span>`
                 : ""
             }
             ${coilHtml}
           </div>
-
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
-            <span class="small text-secondary">
-              Modo de inserção: <strong>${ide.branchInsertMode ? "Dentro do Ramo Paralelo (Selo)" : "Série Principal"}</strong>
-            </span>
-            <button type="button" id="btn-ob1-compile" class="btn btn-primary btn-sm">⚙ Compilar Agora</button>
-          </div>
         </div>
       `;
     }
 
-    function renderDevicesView() {
-      return `
-        <div class="p-3 rounded-3 border border-secondary bg-dark bg-opacity-50">
-          <h5 class="text-info mb-2">🖥 Devices &amp; Networks — Configuração PROFINET / IP</h5>
-          <p class="small text-secondary mb-3">Configure o endereço IP do CLP na rede industrial da planta antes de fazer o Download.</p>
-          <div class="row g-3 align-items-center">
-            <div class="col-md-6">
-              <div class="p-3 rounded border border-info bg-black bg-opacity-50">
-                <div class="fw-bold text-light mb-2">⚙ PLC_1 [CPU 1215C DC/DC/DC]</div>
-                <label class="small text-secondary">Endereço IP (PROFINET)</label>
-                <input id="inp-plc-ip" class="form-control form-control-sm bg-dark text-light border-secondary mb-2" value="${ide.plcIp}" />
-                <label class="small text-secondary">Máscara de Sub-rede</label>
-                <input id="inp-plc-sub" class="form-control form-control-sm bg-dark text-light border-secondary" value="${ide.plcSubnet}" />
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="p-3 rounded border border-secondary bg-black bg-opacity-50 small">
-                <div class="fw-bold text-info mb-2">Dispositivos Conectados na Rede</div>
-                <div>🟢 <strong>PLC_1</strong> (${ide.plcIp}) — Master</div>
-                <div class="mt-1">🟢 <strong>Remote_IO_Rack</strong> (192.168.0.10) — Botoeiras &amp; Sensores</div>
-                <div class="mt-1">🟢 <strong>IHM_Web_KTP700</strong> (192.168.0.20) — Supervisório</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderFactoryIoView() {
+    function renderLiveView() {
       evalLiveScan();
+      const hwOnline = Lab.Hardware && Lab.Hardware.status === "online";
+
       const inputBtns = tags
         .filter((t) => t.kind === "I")
         .map((t) => {
           const on = !!ide.simInputs[t.key];
           return `
             <button type="button" class="btn btn-sm ${on ? "btn-success" : "btn-outline-secondary"} fio-toggle-in" data-in-key="${t.key}">
-              ${t.addr || "??"} • ${t.name}: <strong>${on ? "1 (ON)" : "0 (OFF)"}</strong>
+              ${t.addr || "??"} • ${t.name}: <strong>${on ? "1" : "0"}</strong>
             </button>`;
         })
         .join("");
@@ -507,181 +451,120 @@
         .map((t) => {
           const on = !!ide.simOutputs[t.key];
           return `
-            <div class="p-2 rounded border ${on ? "border-success bg-success bg-opacity-25" : "border-secondary bg-dark"} small">
-              <div class="fw-bold">${t.addr || "??"} • ${t.name}</div>
-              <div>Estado: <strong>${on ? "ENERGIZADA (1)" : "DESLIGADA (0)"}</strong></div>
+            <div class="px-3 py-2 rounded border ${on ? "border-success bg-success bg-opacity-10 text-success" : "border-secondary bg-white text-secondary"} small fw-bold">
+              ${t.addr || "??"} • ${t.name}: ${on ? "ON (1)" : "OFF (0)"}
             </div>`;
         })
         .join("");
 
-      const hwOnline = Lab.Hardware && Lab.Hardware.status === "online";
-
       return `
-        <div class="fio-bench">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="fio-bench-light">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-              <h5 class="text-info mb-1">🏭 Factory I/O Live — Teste com suas Tags Mapeadas</h5>
-              <p class="small text-secondary mb-0">Acione as entradas físicas <code>%I</code> que você vinculou e veja o seu Ladder e o CLP 3D responderem ao vivo!</p>
+              <h5 class="mb-0 text-primary fw-bold">⚡ Teste Ao Vivo do CLP (Observe os LEDs no CLP 3D!)</h5>
+              <small class="text-secondary">Acione suas entradas mapeadas e valide o Ladder antes de ligar a máquina 3D.</small>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              <button type="button" class="btn btn-sm ${hwOnline ? "btn-outline-success" : "btn-outline-info"}" data-open-hw>
+              <button type="button" class="btn btn-sm ${hwOnline ? "btn-success" : "btn-outline-primary"}" data-open-hw>
                 🔌 ${hwOnline ? "Wokwi Online" : "Conectar Wokwi"}
               </button>
               <span class="badge ${ide.downloadedOk ? "bg-success" : "bg-warning text-dark"}">
-                ${ide.downloadedOk ? "CLP EM RUN ✓" : "SIMULAÇÃO OFFLINE"}
+                ${ide.downloadedOk ? "CPU EM RUN ✓" : "SIMULAÇÃO OFFLINE"}
               </span>
             </div>
           </div>
-          <div class="mb-3">
-            <div class="small text-info fw-bold mb-2">Entradas da Bancada (Clique para alternar 0 / 1):</div>
-            <div class="d-flex flex-wrap gap-2">${inputBtns}</div>
-          </div>
-          <div class="mb-3">
-            <label class="small text-info fw-bold">Frequência Simulada: ${ide.simFreq} Hz</label>
+
+          <div class="fio-card-box">
+            <div class="small fw-bold text-primary mb-2">1. Acionar Entradas (%I) &amp; Frequência (Hz):</div>
+            <div class="d-flex flex-wrap gap-2 mb-3">${inputBtns}</div>
+            <label class="small fw-bold text-dark">Frequência Simulada: ${ide.simFreq} Hz (Zona segura: 40–50 Hz)</label>
             <input id="fio-freq" type="range" class="form-range" min="25" max="60" value="${ide.simFreq}" />
           </div>
-          <div>
-            <div class="small text-info fw-bold mb-2">Saídas / Memórias Resultantes do Seu Ladder:</div>
+
+          <div class="fio-card-box">
+            <div class="small fw-bold text-success mb-2">2. Saídas / Memórias Resultantes (%Q / %M):</div>
             <div class="d-flex flex-wrap gap-2">${outLeds}</div>
           </div>
         </div>
       `;
     }
 
-    function renderRightDrawer() {
-      if (ide.rightTab === "instr") {
-        return `
-          <div class="small text-info fw-bold">Catálogo de Instruções</div>
-          <div class="d-grid gap-2">
-            <button type="button" class="tia-instr-btn text-start" data-add="contact:NA">─┤ ├─ Contato NA (Normalmente Aberto)</button>
-            <button type="button" class="tia-instr-btn text-start" data-add="contact:NF">─┤/├─ Contato NF (Normalmente Fechado)</button>
-            <button type="button" class="tia-instr-btn text-start" data-toggle-branch="1">┬ Ramo Paralelo (Lógica de Selo / OR)</button>
-            <button type="button" class="tia-instr-btn text-start" data-add="cmp:0">[CMP] Comparador Faixa 40–50 Hz</button>
-            <button type="button" class="tia-instr-btn text-start" data-add="coil:0">─( )─ Bobina de Saída / Memória</button>
-          </div>`;
-      }
-      if (ide.rightTab === "watch") {
-        evalLiveScan();
-        return `
-          <div class="small text-info fw-bold">Watch Table (Tempo Real)</div>
-          <div class="d-flex flex-column gap-1 small font-monospace">
-            ${tags
-              .map((t) => {
-                const v = t.kind === "I" ? !!ide.simInputs[t.key] : !!ide.simOutputs[t.key];
-                return `<div class="d-flex justify-content-between px-2 py-1 rounded bg-black bg-opacity-50">
-                  <span>${t.addr || "--"} ${t.name}</span>
-                  <strong class="${v ? "text-success" : "text-secondary"}">${v ? "TRUE" : "FALSE"}</strong>
-                </div>`;
-              })
-              .join("")}
-          </div>`;
-      }
-      return `
-        <div class="small text-info fw-bold">CLP 3D ao Vivo (CPU 1215C)</div>
-        <div id="tia-plc3d-host"></div>
-        <div class="small text-secondary text-center">Arraste para girar • LEDs reagem ao Download e ao Factory I/O</div>`;
-    }
-
     function render() {
-      const centerHtml =
-        ide.activeView === "tags"
-          ? renderTagsView()
-          : ide.activeView === "devices"
-          ? renderDevicesView()
-          : ide.activeView === "factoryio"
-          ? renderFactoryIoView()
-          : renderOb1View();
-
+      const mappedCnt = mappedTags().length;
       const diagsHtml = ide.diagnostics
-        .slice(0, 6)
+        .slice(0, 5)
         .map((d) => `<div class="tia-diag-item ${d.type}">• ${d.msg}</div>`)
+        .join("");
+
+      const miniTags = tags
+        .map((t) => `<span class="tia-tag-mini ${t.addr ? "mapped" : ""}">${t.addr || "??"} ${t.name}</span>`)
         .join("");
 
       slot.innerHTML = `
         <div class="tia-shell">
-          <!-- TOPO TIA PORTAL -->
           <div class="tia-topbar">
-            <div class="tia-breadcrumb">Lab_SENAI ► PLC_1 [CPU 1215C] ► ${
-              ide.activeView === "tags"
-                ? "PLC tags"
-                : ide.activeView === "devices"
-                ? "Devices & networks"
-                : ide.activeView === "factoryio"
-                ? "Factory I/O Live"
-                : `Main [OB1] • Network ${ide.activeNetIdx + 1}`
-            }</div>
+            <div class="tia-step-nav">
+              <strong class="me-2 text-dark">${spec.plcCode}</strong>
+              <button type="button" id="tia-btn-open-tags" class="tia-step-pill ${mappedCnt < tags.length ? "btn-pulse-guide" : ""}">
+                1. Tags (%I/%Q) <span class="badge ${mappedCnt === tags.length ? "bg-success" : "bg-warning text-dark"}">${mappedCnt}/${tags.length}</span>
+              </button>
+              <button type="button" class="tia-step-pill ${ide.activeView === "ob1" ? "active" : ""}" data-view="ob1">2. Programar OB1</button>
+              <button type="button" class="tia-step-pill ${ide.activeView === "live" ? "active" : ""}" data-view="live">3. Testar CLP Ao Vivo</button>
+            </div>
+
             <div class="tia-actions">
               <button type="button" id="tia-btn-compile" class="tia-btn compile">⚙ Compilar</button>
               <button type="button" id="tia-btn-download" class="tia-btn download ${ide.compiledOk && !ide.downloadedOk ? "btn-pulse-guide" : ""}">⬇ Download p/ CLP</button>
               <button type="button" id="tia-btn-upload" class="tia-btn upload">⬆ Upload</button>
               <button type="button" id="tia-btn-finish" class="btn btn-success btn-sm fw-bold ${ide.downloadedOk ? "btn-pulse-guide" : ""}" ${
                 ide.downloadedOk ? "" : "disabled"
-              }>🚀 Ir p/ Fábrica (Missão 3) →</button>
+              }>🚀 Ir p/ Fábrica 3D →</button>
             </div>
           </div>
 
-          <!-- BARRA DE INSTRUÇÕES FAVORITAS -->
-          <div class="tia-favbar" id="tia-favbar">
-            <span class="tia-fav-label">Favoritos:</span>
-            <button type="button" class="tia-instr-btn" data-add="contact:NA">─| |─ NA</button>
-            <button type="button" class="tia-instr-btn" data-add="contact:NF">─|/|─ NF</button>
-            <button type="button" class="tia-instr-btn ${ide.branchInsertMode ? "active-mode" : ""}" data-toggle-branch="1">┬ Selo / Paralelo</button>
-            <button type="button" class="tia-instr-btn" data-add="cmp:0">[CMP] Faixa Hz</button>
-            <button type="button" class="tia-instr-btn" data-add="coil:0">─( )─ Bobina</button>
-          </div>
+          <div class="tia-two-col">
+            <aside class="tia-plc-hero" id="tia-plc-hero">
+              <div id="tia-plc3d-host"></div>
 
-          <!-- 3 COLUNAS -->
-          <div class="tia-main-grid">
-            <!-- ESQUERDA: PROJECT TREE -->
-            <aside class="tia-tree" id="tia-tree">
-              <div class="tia-tree-title">Project Tree</div>
-              <button type="button" class="tia-tree-item ${ide.activeView === "devices" ? "active" : ""}" data-view="devices">
-                <span>🖥 Devices &amp; networks</span><small class="text-info">${ide.plcIp}</small>
-              </button>
-              <div class="tia-tree-group">▾ PLC_1 [CPU 1215C]</div>
-              <button type="button" class="tia-tree-item ${ide.activeView === "tags" ? "active" : ""}" data-view="tags">
-                <span>📋 PLC tags (Mapear I/O)</span>
-                <span class="badge ${mappedTags().length === tags.length ? "bg-success" : "bg-warning text-dark"}">${mappedTags().length}/${tags.length}</span>
-              </button>
-              <button type="button" class="tia-tree-item ${ide.activeView === "ob1" ? "active" : ""}" data-view="ob1">
-                <span>📐 Main [OB1] (Ladder)</span>
-              </button>
-              <button type="button" class="tia-tree-item ${ide.activeView === "factoryio" ? "active" : ""}" data-view="factoryio">
-                <span>🏭 Factory I/O Live</span>
-              </button>
-            </aside>
-
-            <!-- CENTRO -->
-            <section class="tia-center" id="tia-center">${centerHtml}</section>
-
-            <!-- DIREITA: DRAWER -->
-            <aside class="tia-right">
-              <div class="tia-drawer-tabs">
-                <button type="button" class="tia-drawer-tab ${ide.rightTab === "plc3d" ? "active" : ""}" data-rtab="plc3d">CLP 3D</button>
-                <button type="button" class="tia-drawer-tab ${ide.rightTab === "instr" ? "active" : ""}" data-rtab="instr">Instruções</button>
-                <button type="button" class="tia-drawer-tab ${ide.rightTab === "watch" ? "active" : ""}" data-rtab="watch">Watch</button>
+              <div class="tia-plc-meta-card">
+                <div class="tia-plc-status-row">
+                  <span><strong>CPU 1215C</strong> • IP <code>${ide.plcIp}</code></span>
+                  <span class="badge ${ide.plcRunning ? "bg-success" : "bg-warning text-dark"}">${ide.plcRunning ? "RUN ✓" : "STOP"}</span>
+                </div>
+                <button type="button" id="tia-plc-cfg-btn" class="btn btn-outline-primary btn-sm fw-bold w-100">
+                  ⚙ Configurar Tags (%I/%Q/%M) &amp; IP no CLP
+                </button>
+                <div class="tia-tag-preview">${miniTags}</div>
               </div>
-              ${renderRightDrawer()}
             </aside>
-          </div>
 
-          <!-- RODAPÉ: DIAGNOSTICS -->
-          <div class="tia-diagnostics">
-            <strong class="text-info">Info / Diagnostics</strong>
-            <div class="tia-diag-list">${diagsHtml}</div>
+            <section class="tia-work-area" id="tia-work-area">
+              ${ide.activeView === "live" ? renderLiveView() : renderOb1View()}
+
+              <div class="tia-diagnostics">
+                <strong class="text-primary">Diagnóstico do Compilador</strong>
+                <div class="tia-diag-list">${diagsHtml}</div>
+              </div>
+            </section>
           </div>
         </div>
+        ${renderTagsModal()}
       `;
 
-      // Monta / remonta CLP 3D se a aba direita estiver em CLP 3D
       if (plc3d && plc3d.dispose) {
         plc3d.dispose();
         plc3d = null;
       }
-      if (ide.rightTab === "plc3d" && Lab.Models3D && Lab.Models3D.mountPlc3D) {
+      if (Lab.Models3D && Lab.Models3D.mountPlc3D) {
         const host3d = document.getElementById("tia-plc3d-host");
         if (host3d) {
-          plc3d = Lab.Models3D.mountPlc3D(host3d);
+          plc3d = Lab.Models3D.mountPlc3D(host3d, {
+            height: 360,
+            onClickPlc: () => {
+              ide.tagsModalOpen = true;
+              render();
+            }
+          });
           updatePlc3DLeds();
         }
       }
@@ -690,7 +573,6 @@
     }
 
     function bindEvents() {
-      // Navegação Project Tree
       slot.querySelectorAll("[data-view]").forEach((b) => {
         b.onclick = () => {
           ide.activeView = b.dataset.view;
@@ -698,15 +580,17 @@
         };
       });
 
-      // Abas do drawer direito
-      slot.querySelectorAll("[data-rtab]").forEach((b) => {
-        b.onclick = () => {
-          ide.rightTab = b.dataset.rtab;
-          render();
-        };
-      });
+      const openTagsFn = () => {
+        ide.tagsModalOpen = true;
+        render();
+      };
+      const btnOpenTop = document.getElementById("tia-btn-open-tags");
+      const btnOpenPlc = document.getElementById("tia-plc-cfg-btn");
+      const btnOpenInline = document.getElementById("btn-inline-open-tags");
+      if (btnOpenTop) btnOpenTop.onclick = openTagsFn;
+      if (btnOpenPlc) btnOpenPlc.onclick = openTagsFn;
+      if (btnOpenInline) btnOpenInline.onclick = openTagsFn;
 
-      // Ações topo
       document.getElementById("tia-btn-compile").onclick = compileProject;
       document.getElementById("tia-btn-download").onclick = downloadToPlc;
       document.getElementById("tia-btn-upload").onclick = uploadFromPlc;
@@ -714,22 +598,18 @@
         if (ide.downloadedOk) ctx.complete(90, spec.completeModalHtml);
       };
 
-      // Instruções barra superior e catálogo
-      slot.querySelectorAll("[data-add]").forEach((b) => {
-        b.onclick = () => {
-          const [kind, op] = b.dataset.add.split(":");
-          addBlockToNet(kind, op);
+      // Modal Tags events
+      const closeModalBtn = document.getElementById("btn-close-tags");
+      const applyTagsBtn = document.getElementById("btn-apply-tags");
+      const backdrop = document.getElementById("tia-tags-backdrop");
+      if (closeModalBtn) closeModalBtn.onclick = () => { ide.tagsModalOpen = false; render(); };
+      if (applyTagsBtn) applyTagsBtn.onclick = () => { ide.tagsModalOpen = false; ide.activeView = "ob1"; render(); };
+      if (backdrop) {
+        backdrop.onclick = (e) => {
+          if (e.target === backdrop) { ide.tagsModalOpen = false; render(); }
         };
-      });
-      slot.querySelectorAll("[data-toggle-branch]").forEach((b) => {
-        b.onclick = () => {
-          ide.branchInsertMode = !ide.branchInsertMode;
-          ide.activeView = "ob1";
-          render();
-        };
-      });
+      }
 
-      // Eventos da View Tags
       slot.querySelectorAll(".tag-addr-sel").forEach((sel) => {
         sel.onchange = (e) => {
           const t = tagByKey(e.target.dataset.tagKey);
@@ -738,8 +618,7 @@
           render();
         };
       });
-      const btnGoOb1 = document.getElementById("btn-go-ob1");
-      if (btnGoOb1) btnGoOb1.onclick = () => { ide.activeView = "ob1"; render(); };
+
       const btnAddMem = document.getElementById("btn-add-mem");
       if (btnAddMem) {
         btnAddMem.onclick = () => {
@@ -755,7 +634,25 @@
         };
       }
 
-      // Eventos da View OB1
+      const ipEl = document.getElementById("inp-plc-ip");
+      if (ipEl) ipEl.onchange = (e) => { ide.plcIp = e.target.value; };
+      const subEl = document.getElementById("inp-plc-sub");
+      if (subEl) subEl.onchange = (e) => { ide.plcSubnet = e.target.value; };
+
+      // OB1 Ladder events
+      slot.querySelectorAll("[data-add]").forEach((b) => {
+        b.onclick = () => {
+          const [kind, op] = b.dataset.add.split(":");
+          addBlockToNet(kind, op);
+        };
+      });
+      slot.querySelectorAll("[data-toggle-branch]").forEach((b) => {
+        b.onclick = () => {
+          ide.branchInsertMode = !ide.branchInsertMode;
+          ide.activeView = "ob1";
+          render();
+        };
+      });
       slot.querySelectorAll("[data-net-idx]").forEach((b) => {
         b.onclick = () => {
           ide.activeNetIdx = Number(b.dataset.netIdx);
@@ -763,6 +660,19 @@
           render();
         };
       });
+      const btnClearNet = document.getElementById("btn-clear-net");
+      if (btnClearNet) {
+        btnClearNet.onclick = () => {
+          const net = ide.networks[ide.activeNetIdx];
+          net.branch = [];
+          net.series = [];
+          net.coil = null;
+          ide.branchInsertMode = false;
+          ide.compiledOk = false;
+          render();
+        };
+      }
+
       const net = ide.networks[ide.activeNetIdx];
       slot.querySelectorAll("[data-bind-branch]").forEach((sel) => {
         sel.onchange = (e) => { net.branch[Number(e.target.dataset.bindBranch)].tagKey = e.target.value; ide.compiledOk = false; render(); };
@@ -791,16 +701,8 @@
       slot.querySelectorAll("[data-del-coil]").forEach((b) => {
         b.onclick = () => { net.coil = null; ide.compiledOk = false; render(); };
       });
-      const btnOb1Compile = document.getElementById("btn-ob1-compile");
-      if (btnOb1Compile) btnOb1Compile.onclick = compileProject;
 
-      // Eventos Devices & Networks
-      const ipEl = document.getElementById("inp-plc-ip");
-      if (ipEl) ipEl.onchange = (e) => { ide.plcIp = e.target.value; render(); };
-      const subEl = document.getElementById("inp-plc-sub");
-      if (subEl) subEl.onchange = (e) => { ide.plcSubnet = e.target.value; render(); };
-
-      // Eventos Factory I/O Live
+      // Live Bench events
       slot.querySelectorAll(".fio-toggle-in").forEach((b) => {
         b.onclick = () => {
           const k = b.dataset.inKey;
@@ -825,15 +727,15 @@
         Lab.Hardware.on("freq", (hz) => {
           ide.simFreq = hz;
           evalLiveScan();
-          if (ide.activeView === "factoryio" || ide.rightTab === "watch") render();
+          if (ide.activeView === "live") render();
         }),
         Lab.Hardware.on("estop", (v) => {
           if (tagByKey("nr12")) ide.simInputs.nr12 = v === 0;
           evalLiveScan();
-          if (ide.activeView === "factoryio" || ide.rightTab === "watch") render();
+          if (ide.activeView === "live") render();
         }),
         Lab.Hardware.on("status", () => {
-          if (ide.activeView === "factoryio") render();
+          if (ide.activeView === "live") render();
         })
       );
     }
@@ -846,34 +748,27 @@
     render();
 
     if (ctx.registerTour) {
-      ctx.registerTour("m2_tia_ide", [
+      ctx.registerTour("m2_tia_ide_v4", [
         {
-          target: "#tia-tree",
+          target: "#tia-plc-hero",
           speaker: "matheus",
           mood: "apresentando",
-          title: "1. Árvore do Projeto (TIA Portal)",
-          text: "Bem-vindo à IDE do CLP, {nome}! Aqui na esquerda você configura a rede/IP, define manualmente os endereços em PLC tags e programa o Main [OB1]."
+          title: "1. CLP 3D CPU 1215C",
+          text: "Olá, {nome}! Aqui está o seu CLP em 3D. Clique nele (ou no botão azul abaixo dele) para configurar os endereços %I, %Q e %M e o IP!"
         },
         {
-          target: "#tia-center",
+          target: "#tia-work-area",
           speaker: "matheus",
           mood: "apresentando",
-          title: "2. Enderece Antes de Programar!",
-          text: "Comece vinculando cada botoeira, sensor e saída aos endereços %I, %Q ou %M. Só depois vá ao Main [OB1] montar seu Ladder!"
-        },
-        {
-          target: "#tia-favbar",
-          speaker: "matheus",
-          mood: "apresentando",
-          title: "3. Instruções Fixas + CLP 3D",
-          text: "No Main [OB1], clique aqui em cima para inserir contatos NA, NF, Ramo Paralelo (Selo) e Bobina, acompanhando os LEDs no CLP 3D à direita!"
+          title: "2. Programação em Fundo Branco",
+          text: "Com as tags configuradas, monte cada Network clicando em Contato NA, NF, Selo e Bobina aqui na direita — tudo claro e direto!"
         },
         {
           target: "#tia-btn-download",
           speaker: "matheus",
           mood: "vibrando",
-          title: "4. Compilar, Download & Factory I/O",
-          text: "Compile (0 erros), faça o Download para o CLP e teste suas tags no 'Factory I/O Live' antes de operar a fábrica na Missão 3!"
+          title: "3. Compilar, Baixar e Testar",
+          text: "Compile (0 Erros) e faça o Download para acender o LED RUN verde no CLP 3D e liberar os testes em 3D na Missão 3!"
         }
       ]);
     }

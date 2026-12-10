@@ -16,6 +16,7 @@
     const MEM_ADDRS = ["%M0.0", "%M0.1", "%M0.2", "%M0.3"];
 
     const savedMap = Lab.State && Lab.State.getMappedTags ? Lab.State.getMappedTags(ctx.scenarioId) : null;
+    const savedProg = Lab.State && Lab.State.getPlcProgram ? Lab.State.getPlcProgram(ctx.scenarioId) : null;
 
     // Tabela de Tags do aluno (começa SEM endereço definido para forçar o mapeamento manual!)
     const tags = spec.tags.map((t) => ({
@@ -29,12 +30,14 @@
       rightTab: "plc3d",  // 'plc3d' | 'instr' | 'watch'
       activeNetIdx: 0,
       branchInsertMode: false,
-      plcIp: "192.168.0.1",
-      plcSubnet: "255.255.255.0",
+      plcIp: (savedProg && savedProg.ip) || "192.168.0.1",
+      plcSubnet: (savedProg && savedProg.subnet) || "255.255.255.0",
       compiledOk: false,
       downloadedOk: false,
       plcRunning: false,
-      downloadedSnapshot: null, // usado pelo Upload
+      downloadedSnapshot: savedProg
+        ? JSON.stringify({ ip: savedProg.ip, tags: savedProg.tagMap || savedMap || {}, networks: savedProg.networks })
+        : null, // usado pelo Upload
       diagnostics: [
         { type: "info", msg: "Projeto aberto. Passo 1: Vincule os endereços (%I, %Q, %M) em 'PLC tags' antes de programar o Main [OB1]." }
       ],
@@ -86,38 +89,39 @@
 
     /* ---------------- Avaliador / Scanner Ladder Ao Vivo (Factory I/O) ---------------- */
     function evalLiveScan() {
-      const valOf = (k) => {
-        const t = tagByKey(k);
-        if (!t) return false;
-        if (t.kind === "Q" || t.kind === "M") return !!ide.simOutputs[k];
-        return !!ide.simInputs[k];
-      };
-
-      ide.networks.forEach((net) => {
-        let power = true;
-        if (net.branch.length > 0) {
-          power = net.branch.some((b) => {
-            const v = valOf(b.tagKey);
-            return b.op === "NF" ? !v : v;
-          });
-        } else if (net.series.length === 0) {
-          power = false;
-        }
-        net.series.forEach((blk) => {
-          if (blk.kind === "cmp") {
-            const c1 = ide.simFreq < Number(blk.minHz);
-            const c2 = ide.simFreq > Number(blk.maxHz);
-            const ok = blk.op === "OR" ? c1 || c2 : c1 && c2;
-            power = power && ok;
-          } else {
-            const v = valOf(blk.tagKey);
-            power = power && (blk.op === "NF" ? !v : v);
+      if (Lab.PlcRuntime && Lab.PlcRuntime.scan) {
+        Lab.PlcRuntime.scan(ide.networks, tags, ide.simInputs, ide.simOutputs, ide.simFreq);
+      } else {
+        const valOf = (k) => {
+          const t = tagByKey(k);
+          if (!t) return false;
+          if (t.kind === "Q" || t.kind === "M") return !!ide.simOutputs[k];
+          return !!ide.simInputs[k];
+        };
+        ide.networks.forEach((net) => {
+          let power = true;
+          if (net.branch.length > 0) {
+            power = net.branch.some((b) => {
+              const v = valOf(b.tagKey);
+              return b.op === "NF" ? !v : v;
+            });
+          } else if (net.series.length === 0) {
+            power = false;
           }
+          net.series.forEach((blk) => {
+            if (blk.kind === "cmp") {
+              const c1 = ide.simFreq < Number(blk.minHz);
+              const c2 = ide.simFreq > Number(blk.maxHz);
+              const ok = blk.op === "OR" ? c1 || c2 : c1 && c2;
+              power = power && ok;
+            } else {
+              const v = valOf(blk.tagKey);
+              power = power && (blk.op === "NF" ? !v : v);
+            }
+          });
+          if (net.coil && net.coil.tagKey) ide.simOutputs[net.coil.tagKey] = power;
         });
-        if (net.coil && net.coil.tagKey) {
-          ide.simOutputs[net.coil.tagKey] = power;
-        }
-      });
+      }
 
       updatePlc3DLeds();
     }
@@ -213,7 +217,17 @@
       if (Lab.State && Lab.State.setMappedTags) {
         Lab.State.setMappedTags(ctx.scenarioId, mapObj);
       }
-      ide.downloadedSnapshot = JSON.stringify({ tags: mapObj, networks: ide.networks });
+      const programSnapshot = {
+        ip: ide.plcIp,
+        subnet: ide.plcSubnet,
+        tagMap: mapObj,
+        tags: tags.map((t) => ({ key: t.key, kind: t.kind, name: t.name, addr: t.addr })),
+        networks: JSON.parse(JSON.stringify(ide.networks))
+      };
+      if (Lab.State && Lab.State.setPlcProgram) {
+        Lab.State.setPlcProgram(ctx.scenarioId, programSnapshot);
+      }
+      ide.downloadedSnapshot = JSON.stringify({ ip: ide.plcIp, tags: mapObj, networks: programSnapshot.networks });
       ide.downloadedOk = true;
       ide.plcRunning = true;
       evalLiveScan();
@@ -238,7 +252,8 @@
         return;
       }
       const snap = JSON.parse(ide.downloadedSnapshot);
-      tags.forEach((t) => { t.addr = snap.tags[t.key] || ""; });
+      tags.forEach((t) => { t.addr = (snap.tags && snap.tags[t.key]) || ""; });
+      if (snap.ip) ide.plcIp = snap.ip;
       ide.networks = snap.networks;
       ide.diagnostics.unshift({ type: "info", msg: `UPLOAD CONCLUÍDO ← Programa recuperado da memória da CPU (${ide.plcIp})!` });
       render();
@@ -499,6 +514,8 @@
         })
         .join("");
 
+      const hwOnline = Lab.Hardware && Lab.Hardware.status === "online";
+
       return `
         <div class="fio-bench">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -506,9 +523,14 @@
               <h5 class="text-info mb-1">🏭 Factory I/O Live — Teste com suas Tags Mapeadas</h5>
               <p class="small text-secondary mb-0">Acione as entradas físicas <code>%I</code> que você vinculou e veja o seu Ladder e o CLP 3D responderem ao vivo!</p>
             </div>
-            <span class="badge ${ide.downloadedOk ? "bg-success" : "bg-warning text-dark"}">
-              ${ide.downloadedOk ? "CLP EM RUN ✓" : "SIMULAÇÃO OFFLINE"}
-            </span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <button type="button" class="btn btn-sm ${hwOnline ? "btn-outline-success" : "btn-outline-info"}" data-open-hw>
+                🔌 ${hwOnline ? "Wokwi Online" : "Conectar Wokwi"}
+              </button>
+              <span class="badge ${ide.downloadedOk ? "bg-success" : "bg-warning text-dark"}">
+                ${ide.downloadedOk ? "CLP EM RUN ✓" : "SIMULAÇÃO OFFLINE"}
+              </span>
+            </div>
           </div>
           <div class="mb-3">
             <div class="small text-info fw-bold mb-2">Entradas da Bancada (Clique para alternar 0 / 1):</div>
@@ -797,7 +819,27 @@
       }
     }
 
+    const hwOffs = [];
+    if (Lab.Hardware && Lab.Hardware.on) {
+      hwOffs.push(
+        Lab.Hardware.on("freq", (hz) => {
+          ide.simFreq = hz;
+          evalLiveScan();
+          if (ide.activeView === "factoryio" || ide.rightTab === "watch") render();
+        }),
+        Lab.Hardware.on("estop", (v) => {
+          if (tagByKey("nr12")) ide.simInputs.nr12 = v === 0;
+          evalLiveScan();
+          if (ide.activeView === "factoryio" || ide.rightTab === "watch") render();
+        }),
+        Lab.Hardware.on("status", () => {
+          if (ide.activeView === "factoryio") render();
+        })
+      );
+    }
+
     ctx.onCleanup(() => {
+      hwOffs.forEach((off) => off());
       if (plc3d && plc3d.dispose) plc3d.dispose();
     });
 

@@ -410,3 +410,165 @@
     min-height: 210px;
   }
 }
+
+/* =========================================================================
+   ETAPA 5 — BARRA VISUAL DE TAGS I/Q/M AO VIVO NA MISSÃO 3 (FACTORY I/O)
+   ========================================================================= */
+.plc-io-strip {
+  background: rgba(8, 15, 29, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.plc-io-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+}
+
+.plc-io-meta-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plc-io-cpu {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.plc-io-source {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.plc-io-source.student {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.plc-io-source.demo {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+
+.plc-io-hw {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease, border-color 0.2s ease;
+}
+
+.plc-io-hw.off {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(100, 116, 139, 0.4);
+  color: #94a3b8;
+}
+
+.plc-io-hw.online {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #34d399;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.22);
+}
+
+.plc-io-hw:hover {
+  filter: brightness(1.15);
+}
+
+.plc-io-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plc-io-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(71, 85, 105, 0.45);
+  color: #94a3b8;
+  max-width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.plc-io-chip code {
+  color: inherit;
+  font-weight: 800;
+  font-size: 0.73rem;
+}
+
+.plc-io-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #475569;
+  flex-shrink: 0;
+}
+
+.plc-io-chip.kind-I.on {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #e0f2fe;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+}
+.plc-io-chip.kind-I.on .plc-io-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 6px #38bdf8;
+}
+
+.plc-io-chip.kind-Q.on {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.7);
+  color: #d1fae5;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+}
+.plc-io-chip.kind-Q.on .plc-io-dot {
+  background: #10b981;
+  box-shadow: 0 0 7px #10b981;
+}
+
+.plc-io-chip.kind-M.on {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.72);
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+.plc-io-chip.kind-M.on .plc-io-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 7px #f59e0b;
+}
+
+@media (max-width: 640px) {
+  .plc-io-strip {
+    padding: 8px 10px;
+  }
+  .plc-io-chip {
+    font-size: 0.68rem;
+    padding: 3px 6px;
+  }
+}

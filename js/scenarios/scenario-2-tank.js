@@ -111,12 +111,49 @@
      ========================================================================= */
   function mountMission3(slot, ctx) {
     ctx.clearLogs();
-    const mapped = (Lab.State && Lab.State.getMappedTags && Lab.State.getMappedTags(ctx.scenarioId)) || {};
-    const pumpAddr = mapped.pump || "%Q0.0";
-    const valveAddr = mapped.valve || "%Q0.1";
+    const DEFAULT_OB1 = {
+      ip: "192.168.0.1",
+      tags: [
+        { key: "nr12", kind: "I", name: "Seguranca_Succao_OK", addr: "%I0.0" },
+        { key: "lsl", kind: "I", name: "Nivel_Baixo_LSL", addr: "%I0.1" },
+        { key: "lsh", kind: "I", name: "Nivel_Alto_LSH", addr: "%I0.2" },
+        { key: "pump", kind: "Q", name: "Motobomba_P1", addr: "%Q0.0" },
+        { key: "valve", kind: "Q", name: "Valvula_Descarga_XV1", addr: "%Q0.1" },
+        { key: "alarm", kind: "M", name: "Alerta_Faixa_Hz", addr: "%M0.0" }
+      ],
+      networks: [
+        {
+          id: 1,
+          branch: [{ op: "NF", tagKey: "lsl" }, { op: "NA", tagKey: "pump" }],
+          series: [{ kind: "contact", op: "NA", tagKey: "nr12" }, { kind: "contact", op: "NF", tagKey: "lsh" }],
+          coil: { tagKey: "pump" }
+        },
+        {
+          id: 2,
+          branch: [],
+          series: [{ kind: "contact", op: "NA", tagKey: "nr12" }, { kind: "contact", op: "NA", tagKey: "lsl" }],
+          coil: { tagKey: "valve" }
+        },
+        {
+          id: 3,
+          branch: [],
+          series: [{ kind: "contact", op: "NA", tagKey: "pump" }, { kind: "cmp", minHz: "40", op: "OR", maxHz: "50" }],
+          coil: { tagKey: "alarm" }
+        }
+      ]
+    };
+
+    const plc = Lab.PlcRuntime.createPlantLink(ctx.scenarioId, DEFAULT_OB1);
+    const pumpAddr = plc.addrOf("pump", "%Q0.0");
+    const valveAddr = plc.addrOf("valve", "%Q0.1");
+    const lslAddr = plc.addrOf("lsl", "%I0.1");
+    const lshAddr = plc.addrOf("lsh", "%I0.2");
+    const alarmAddr = plc.addrOf("alarm", "%M0.0");
 
     const st = {
+      autoEnabled: false,
       pumpRunning: false,
+      alarmMem: false,
       valveOpen: false,
       estop: false,
       faultTrip: false,
@@ -146,7 +183,7 @@
           <div class="hmi-header">
             <div class="hmi-title-group">
               <strong>HidraQuímica — Tanque TQ-02 (Processo Completo)</strong>
-              <small>TAGS VINCULADAS: BOMBA P1=${pumpAddr} • VÁLVULA XV1=${valveAddr}</small>
+              <small>TAGS: BOMBA P1=${pumpAddr} • XV1=${valveAddr} • ALARME=${alarmAddr}</small>
             </div>
             <span id="c2-plc-badge" class="plc-badge stop">BOMBA PARADA</span>
           </div>
@@ -203,11 +240,11 @@
 
               <line x1="261" y1="88" x2="471" y2="88" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6 4"/>
               <circle id="c2-led-lsh" cx="494" cy="88" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="508" y="92" fill="#fcd34d" font-size="11" font-weight="bold" font-family="monospace">LSH 85% (TOPO)</text>
+              <text x="508" y="92" fill="#fcd34d" font-size="11" font-weight="bold" font-family="monospace">LSH 85% (${lshAddr})</text>
 
               <line x1="261" y1="201" x2="471" y2="201" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 4"/>
               <circle id="c2-led-lsl" cx="494" cy="201" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="508" y="205" fill="#7dd3fc" font-size="11" font-weight="bold" font-family="monospace">LSL 25% (MÍN.)</text>
+              <text x="508" y="205" fill="#7dd3fc" font-size="11" font-weight="bold" font-family="monospace">LSL 25% (${lslAddr})</text>
 
               <rect x="312" y="128" width="108" height="46" rx="8" fill="rgba(6,11,22,0.86)" stroke="#38bdf8" stroke-width="1.5"/>
               <text id="c2-svg-level" x="366" y="158" fill="#ffffff" font-size="21" font-weight="bold" font-family="monospace" text-anchor="middle">18%</text>
@@ -220,6 +257,8 @@
               <text id="c2-valve-lbl" x="585" y="257" fill="#fca5a5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">XV1 (${valveAddr})</text>
             </svg>
           </div>
+
+          <div id="c2-tag-strip" class="plc-io-strip"></div>
 
           <div class="hmi-controls">
             <button id="c2-btn-start" class="hmi-btn start">▶ Ligar Bomba</button>
@@ -331,6 +370,28 @@
     const elKpiAlarm = document.getElementById("c2-kpi-alarm");
     const elBtnEstop = document.getElementById("c2-btn-estop");
     const elBtnFinish = document.getElementById("c2-btn-finish");
+    const tagStrip = plc.mountTagStrip(document.getElementById("c2-tag-strip"));
+
+    function runPlcScan() {
+      const inState = {
+        nr12: !st.estop && !st.faultTrip,
+        lsl: st.level >= 25,
+        lsh: st.level >= 85
+      };
+      if (!st.autoEnabled) plc.forceOutput("pump", false);
+      const out = plc.scan(inState, st.freq);
+      if (!st.autoEnabled) {
+        plc.forceOutput("pump", false);
+        if (out.alarm) plc.forceOutput("alarm", false);
+      } else if (!plc.outputs.pump && st.level >= 85) {
+        st.autoEnabled = false;
+      }
+      st.pumpRunning = !!plc.outputs.pump;
+      st.alarmMem = !!plc.outputs.alarm;
+      if (!plc.outputs.valve) st.valveOpen = false;
+      tagStrip.update(inState, plc.outputs);
+      return plc.outputs;
+    }
 
     const isSafe = (f) => f >= 40 && f <= 50;
 
@@ -374,7 +435,7 @@
       elValveLbl.textContent = st.valveOpen ? `XV1: ABERTA` : `XV1 (${valveAddr})`;
       elValveLbl.setAttribute("fill", st.valveOpen ? "#6ee7b7" : "#fca5a5");
 
-      const m01 = st.pumpRunning && !safe;
+      const m01 = st.alarmMem || (st.pumpRunning && !safe);
       elKpiAlarm.textContent = st.faultTrip ? "DESARME!" : m01 ? "ALERTA!" : "SEGURA";
       elKpiAlarm.style.color = st.faultTrip || m01 ? "#f87171" : "#34d399";
       elSvg.classList.toggle("motor-vibrate", st.pumpRunning && st.freq > 50);
@@ -413,6 +474,7 @@
             st.outBandSec = 0;
             st.wasOutBand = false;
             st.goalBandHandled = true;
+            runPlcScan();
             updateGoals();
             updateUI();
           };
@@ -443,6 +505,7 @@
         st.outBandSec = 0;
         st.goalBandHandled = true;
       }
+      runPlcScan();
       updateGoals();
       updateUI();
     }
@@ -458,14 +521,18 @@
         });
         return;
       }
-      st.pumpRunning = true;
-      if (!isSafe(st.freq)) st.wasOutBand = true;
+      st.autoEnabled = true;
+      plc.forceOutput("pump", true);
+      runPlcScan();
+      if (st.pumpRunning && !isSafe(st.freq)) st.wasOutBand = true;
       updateUI();
     };
 
     document.getElementById("c2-btn-pause").onclick = () => {
-      if (st.pumpRunning) {
-        st.pumpRunning = false;
+      if (st.pumpRunning || st.autoEnabled) {
+        st.autoEnabled = false;
+        plc.forceOutput("pump", false);
+        runPlcScan();
         if (st.wasOutBand) {
           st.wasOutBand = false;
           st.outBandSec = 0;
@@ -478,7 +545,8 @@
 
     document.getElementById("c2-btn-valve").onclick = () => {
       if (st.estop) return;
-      if (!st.valveOpen && st.level < 25) {
+      const out = runPlcScan();
+      if (!st.valveOpen && !out.valve) {
         ctx.setDialogue({
           speaker: "samuel",
           mood: "decepcionado",
@@ -489,6 +557,7 @@
       }
       st.valveOpen = !st.valveOpen;
       st.goalValveOrEstop = true;
+      runPlcScan();
       updateGoals();
       updateUI();
     };
@@ -496,11 +565,12 @@
     elBtnEstop.onclick = () => {
       if (!st.estop) {
         st.estop = true;
-        st.pumpRunning = false;
+        st.autoEnabled = false;
         st.valveOpen = false;
         st.outBandSec = 0;
         st.goalValveOrEstop = true;
       } else st.estop = false;
+      runPlcScan();
       updateGoals();
       updateUI();
     };
@@ -516,6 +586,8 @@
         toggleEstop: () => elBtnEstop.onclick(),
         getStatus: () => ({ chapter: 3, running: st.pumpRunning, freq: st.freq, estop: st.estop, fault: st.faultTrip })
       });
+      const offHwStatus = Lab.Hardware.on("status", () => runPlcScan());
+      ctx.onCleanup(offHwStatus);
     }
 
     elBtnFinish.onclick = () => {
@@ -542,8 +614,9 @@
         if (!isSafe(st.freq)) {
           st.outBandSec += dt;
           if (st.outBandSec >= 4.5) {
-            st.pumpRunning = false;
+            st.autoEnabled = false;
             st.faultTrip = true;
+            runPlcScan();
             ctx.setDialogue({
               speaker: "samuel",
               mood: "decepcionado",
@@ -553,28 +626,29 @@
             updateUI();
           }
         } else st.outBandSec = Math.max(0, st.outBandSec - dt * 2);
-
-        if (st.level >= 85) {
-          st.level = 85.2;
-          st.pumpRunning = false;
-          if (isSafe(st.freq)) st.goalFilledHigh = true;
-          updateGoals();
-          updateUI();
-        }
       } else {
         elPipeIn.setAttribute("stroke", "#0f172a");
       }
 
+      const wasOpen = st.valveOpen;
       if (st.valveOpen && !st.estop) {
         st.level = Math.max(0, st.level - 12.0 * dt);
         elPipeOut.setAttribute("stroke", "#38bdf8");
         elPipeOut.setAttribute("stroke-dashoffset", ((-now / 20) % 22).toFixed(1));
-        if (st.level < 24.5) {
-          st.valveOpen = false;
-          updateUI();
-        }
       } else {
         elPipeOut.setAttribute("stroke", "#0f172a");
+      }
+
+      const wasPumping = st.pumpRunning;
+      runPlcScan();
+      if (wasPumping && !st.pumpRunning && st.level >= 85) {
+        st.level = 85.2;
+        if (isSafe(st.freq)) st.goalFilledHigh = true;
+        updateGoals();
+        updateUI();
+      }
+      if (wasOpen && !st.valveOpen) {
+        updateUI();
       }
 
       const h = Math.max(3, (st.level / 100) * 188);
@@ -592,6 +666,7 @@
       rafId = requestAnimationFrame(step);
     }
 
+    runPlcScan();
     updateGoals();
     updateUI();
     rafId = requestAnimationFrame(step);

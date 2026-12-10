@@ -95,9 +95,43 @@
      ========================================================================= */
   function mountMission3(slot, ctx) {
     ctx.clearLogs();
-    const mapped = (Lab.State && Lab.State.getMappedTags && Lab.State.getMappedTags(ctx.scenarioId)) || {};
-    const k1Addr = mapped.k1 || "%Q0.0";
-    const k2Addr = mapped.k2 || "%Q0.1";
+    const DEFAULT_OB1 = {
+      ip: "192.168.0.1",
+      tags: [
+        { key: "nr12", kind: "I", name: "NR12_Termico_OK", addr: "%I0.0" },
+        { key: "fwd", kind: "I", name: "Botao_Horario", addr: "%I0.1" },
+        { key: "rev", kind: "I", name: "Botao_Reverso", addr: "%I0.2" },
+        { key: "stop", kind: "I", name: "Botao_Parar", addr: "%I0.3" },
+        { key: "k1", kind: "Q", name: "Contator_K1_Hor", addr: "%Q0.0" },
+        { key: "k2", kind: "Q", name: "Contator_K2_Rev", addr: "%Q0.1" }
+      ],
+      networks: [
+        {
+          id: 1,
+          branch: [{ op: "NA", tagKey: "fwd" }, { op: "NA", tagKey: "k1" }],
+          series: [
+            { kind: "contact", op: "NF", tagKey: "k2" },
+            { kind: "contact", op: "NA", tagKey: "nr12" },
+            { kind: "contact", op: "NF", tagKey: "stop" }
+          ],
+          coil: { tagKey: "k1" }
+        },
+        {
+          id: 2,
+          branch: [{ op: "NA", tagKey: "rev" }, { op: "NA", tagKey: "k2" }],
+          series: [
+            { kind: "contact", op: "NF", tagKey: "k1" },
+            { kind: "contact", op: "NA", tagKey: "nr12" },
+            { kind: "contact", op: "NF", tagKey: "stop" }
+          ],
+          coil: { tagKey: "k2" }
+        }
+      ]
+    };
+
+    const plc = Lab.PlcRuntime.createPlantLink(ctx.scenarioId, DEFAULT_OB1);
+    const k1Addr = plc.addrOf("k1", "%Q0.0");
+    const k2Addr = plc.addrOf("k2", "%Q0.1");
 
     const st = {
       activeContactor: "NONE",
@@ -198,6 +232,8 @@
               <text id="c3-svg-rpm" x="535" y="286" fill="#7dd3fc" font-size="12" font-weight="bold" font-family="monospace" text-anchor="middle">0 RPM • PARADO</text>
             </svg>
           </div>
+
+          <div id="c3-tag-strip" class="plc-io-strip"></div>
 
           <div class="hmi-controls" id="c3-controls-tour">
             <button id="c3-btn-start" class="hmi-btn start">▶ Iniciar (K1)</button>
@@ -307,6 +343,20 @@
     const elKpiAlarm = document.getElementById("c3-kpi-alarm");
     const elBtnEstop = document.getElementById("c3-btn-estop");
     const elBtnFinish = document.getElementById("c3-btn-finish");
+    const tagStrip = plc.mountTagStrip(document.getElementById("c3-tag-strip"));
+
+    function runPlcScan(pulseFwd = false, pulseRev = false, pulseStop = false) {
+      const inState = {
+        nr12: !st.estop && !st.faultTrip,
+        fwd: !!pulseFwd,
+        rev: !!pulseRev,
+        stop: !!pulseStop
+      };
+      const out = plc.scan(inState, st.freq);
+      st.activeContactor = out.k1 ? "K1" : out.k2 ? "K2" : "NONE";
+      tagStrip.update(inState, out);
+      return out;
+    }
 
     const isSafe = (f) => f >= 40 && f <= 50;
 
@@ -399,6 +449,7 @@
             st.outBandSec = 0;
             st.wasOutBand = false;
             st.goalBandOrEstop = true;
+            runPlcScan();
             updateGoals();
             updateUI();
           };
@@ -442,16 +493,16 @@
     document.getElementById("c3-btn-start").onclick = () => {
       if (st.estop || st.faultTrip || st.reversingTo) return;
       if (st.activeContactor === "NONE") {
-        st.activeContactor = "K1";
-        if (!isSafe(st.freq)) st.wasOutBand = true;
+        runPlcScan(true, false, false);
+        if (st.activeContactor !== "NONE" && !isSafe(st.freq)) st.wasOutBand = true;
         updateUI();
       }
     };
 
     document.getElementById("c3-btn-pause").onclick = () => {
       if (st.activeContactor !== "NONE" || st.reversingTo) {
-        st.activeContactor = "NONE";
         st.reversingTo = null;
+        runPlcScan(false, false, true);
         if (st.wasOutBand) {
           st.wasOutBand = false;
           st.outBandSec = 0;
@@ -464,10 +515,11 @@
 
     document.getElementById("c3-btn-invert").onclick = () => {
       if (st.estop || st.faultTrip || st.reversingTo) return;
-      if (st.activeContactor === "NONE") st.activeContactor = "K2";
-      else {
+      if (st.activeContactor === "NONE") {
+        runPlcScan(false, true, false);
+      } else {
         const target = st.activeContactor === "K1" ? "K2" : "K1";
-        st.activeContactor = "NONE";
+        runPlcScan(false, false, true);
         st.reversingTo = target;
         st.rampTimer = 1.2;
       }
@@ -477,11 +529,11 @@
     elBtnEstop.onclick = () => {
       if (!st.estop) {
         st.estop = true;
-        st.activeContactor = "NONE";
         st.reversingTo = null;
         st.outBandSec = 0;
         st.goalBandOrEstop = true;
       } else st.estop = false;
+      runPlcScan();
       updateGoals();
       updateUI();
     };
@@ -497,6 +549,8 @@
         toggleEstop: () => elBtnEstop.onclick(),
         getStatus: () => ({ chapter: 2, running: st.activeContactor !== "NONE", freq: st.freq, estop: st.estop, fault: st.faultTrip })
       });
+      const offHwStatus = Lab.Hardware.on("status", () => runPlcScan());
+      ctx.onCleanup(offHwStatus);
     }
 
     elBtnFinish.onclick = () => {
@@ -519,7 +573,7 @@
         if (st.rampTimer <= 0 && Math.abs(st.actualRpm) < 230) {
           const nextK = st.reversingTo;
           st.reversingTo = null;
-          st.activeContactor = nextK;
+          runPlcScan(nextK === "K1", nextK === "K2", false);
           st.goalSafeReversal = true;
           updateGoals();
           updateUI();
@@ -546,8 +600,8 @@
         } else {
           st.outBandSec += dt;
           if (st.outBandSec >= 4.5) {
-            st.activeContactor = "NONE";
             st.faultTrip = true;
+            runPlcScan();
             ctx.setDialogue({
               speaker: "samuel",
               mood: "decepcionado",
@@ -569,6 +623,7 @@
       rafId = requestAnimationFrame(step);
     }
 
+    runPlcScan();
     updateGoals();
     updateUI();
     rafId = requestAnimationFrame(step);

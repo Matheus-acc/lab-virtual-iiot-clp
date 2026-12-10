@@ -12,7 +12,8 @@
     currentScreen: "home", // 'home' | 'chapters' | 'scenario'
     activeScenarioId: null,
     activeMission: 1,
-    mappedTagsByScenario: {}
+    mappedTagsByScenario: {},
+    plcProgramsByScenario: {}
   };
 
   function loadState() {
@@ -72,6 +73,14 @@
     getMappedTags(scenarioId) {
       return (state.mappedTagsByScenario && state.mappedTagsByScenario[scenarioId]) || null;
     },
+    setPlcProgram(scenarioId, programObj) {
+      state.plcProgramsByScenario = state.plcProgramsByScenario || {};
+      state.plcProgramsByScenario[scenarioId] = programObj;
+      saveState();
+    },
+    getPlcProgram(scenarioId) {
+      return (state.plcProgramsByScenario && state.plcProgramsByScenario[scenarioId]) || null;
+    },
     isChapterUnlocked(chapterId) {
       return demoUnlock || chapterId <= state.unlockedChapter;
     },
@@ -79,7 +88,7 @@
       return demoUnlock;
     },
     resetProgress() {
-      Object.assign(state, { ...defaultState, completedChapters: [], mappedTagsByScenario: {} });
+      Object.assign(state, { ...defaultState, completedChapters: [], mappedTagsByScenario: {}, plcProgramsByScenario: {} });
       saveState();
     },
     save: saveState

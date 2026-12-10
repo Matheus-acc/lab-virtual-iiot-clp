@@ -1,88 +1,72 @@
 # Lab Virtual IIoT / CLP — SENAI Trilhas de Futuro
 
-Plataforma web educacional e gamificada para prática de **Segurança Industrial (NR-12)**, **Programação de CLP (Ladder IEC 61131-3)** e **Operação de IHM / Supervisório Web com Telemetria IIoT**, desenvolvida para integração entre cursos técnicos de **Desenvolvimento de Sistemas / Informática** e **Automação Industrial**, além de laboratório de campo em **Indústria 4.0 (IIoT)**.
+Plataforma web educacional e gamificada para prática de **Segurança Industrial (NR-12)**, **Programação de CLP (Ladder IEC 61131-3)** e **Operação de IHM / Supervisório Web estilo Factory I/O** com integração real de hardware (**ESP32 / Wokwi via MQTT**), desenvolvida para integração entre cursos técnicos de **Desenvolvimento de Sistemas / Informática** e **Automação Industrial**, além de laboratório de campo em **Indústria 4.0 (IIoT)**.
 
 ---
 
-## 1. Como Executar (Zero Dependências)
+## 1. Como Executar
 
-O projeto foi construído em **HTML5, CSS3, SVG e JavaScript puro modular** (via namespace `window.LabIIoT`, sem `bundler` e sem `CORS` em `file://`):
+O projeto foi construído em **HTML5, CSS3 (com Bootstrap 5), SVG, Three.js (modelos 3D interativos), mqtt.js e JavaScript puro modular** via namespace `window.LabIIoT` (sem `bundler`):
 
-- **Localmente (Laboratório / PC):** Basta abrir `index.html` diretamente no navegador (Chrome, Edge, Firefox) com duplo clique.
-- **GitHub Pages (Celular / Tablet / QR Code em Sala):**
-  1. Suba o conteúdo desta pasta `lab-virtual-iiot-clp` para um repositório no GitHub.
-  2. Em **Settings → Pages**, selecione a branch `main` (pasta `/root`) e salve.
-  3. Gere um QR Code apontando para a URL `https://<seu-usuario>.github.io/<repositorio>/` para os alunos acessarem instantaneamente pelo celular ou PC.
-
----
-
-## 2. Estrutura dos 3 Capítulos Industriais (9 Missões)
-
-Todo aluno começa do zero (apenas o **Capítulo 1** liberado), digita seu nome na entrada e avança desbloqueando um capítulo por vez.
-- **Atalho de Demonstração (Para Professores):** Adicione `?demo=1` ao final da URL (ex.: `.../index.html?demo=1`) para abrir todos os capítulos liberados imediatamente sem expor nenhum botão na tela do aluno.
-
-### Capítulo 1 — Esteira Transportadora com Seleção de Peças
-1. **Missão 1 (NR-12):** Destravar Emergência `B0` → Fechar Grade Móvel `S_NR12` → Energizar Seccionadora `Q1 (24Vcc)` → Rearme Manual do Relé Categoria 4 `K_NR12`.
-2. **Missão 2 (Lógica CLP):**
-   - *Network 01 (`Q0.0` Motor):* Selo `Q0.0 (NA)` em paralelo com `I0.1`, em série com `I0.0 (NA)` e corte de pausa `I0.2 (NF)`.
-   - *Network 02 (`Q0.1` Desviador `Y1`):* `Q0.0 (NA)` em série com sensor indutivo `I0.3 (NA)`.
-   - *Network 03 (`M0.1` Faixa Segura):* `< 40 Hz` **OU (`OR`)** `> 50 Hz`.
-3. **Missão 3 (IHM / Supervisório):** Operação animada da esteira, separação automática de peças metálicas (`FE`) e poliméricas (`PL`), supervisão térmica fora da faixa `40–50 Hz`, reversão e parada de emergência.
-
-### Capítulo 2 — Sistema de Bombeamento e Nível de Tanque (`TQ-02`)
-1. **Missão 1 (NR-12 & Hidráulica):** Destravar `B0` → Abrir Válvula de Sucção `V_SUC (ZS1)` contra cavitação a seco → Ligar `Q1` → Rearmar `K_NR12`.
-2. **Missão 2 (Lógica CLP — Histerese `LSL`/`LSH`):**
-   - *Network 01 (`Q0.0` Motobomba `P1`):* Gatilho de nível baixo `I0.1 (NF)` em paralelo com selo `Q0.0 (NA)`, em série com `I0.0 (NA)` e corte anti-transbordo `I0.2 (NF - LSH 85%)`.
-   - *Network 02 (`Q0.1` Válvula `XV1`):* `I0.0 (NA)` em série com `I0.1 (NA)` (bloqueia descarga abaixo de `25%`).
-   - *Network 03 (`M0.1` Faixa Hidráulica):* `< 40 Hz` **OU (`OR`)** `> 50 Hz`.
-3. **Missão 3 (IHM / Supervisório):** Simulação contínua de enchimento com corte automático em `LSH (85%)`, descarga por válvula solenoide `XV1`, pressão em `bar` e proteção hidráulica.
-
-### Capítulo 3 — Partida Segura e Reversão de Motor Trifásico (`CCM 380V`)
-1. **Missão 1 (NR-12 & CCM):** Destravar `B0` → Rearmar Relé Térmico `FT1 (95-96)` → Fechar Seccionadora `Q1 (380Vca / 24Vcc)` → Rearmar `K_NR12`.
-2. **Missão 2 (Lógica CLP — Intertravamento Cruzado `K1 ⊗ K2`):**
-   - *Network 01 (`Q0.0` Contator Horário `K1`):* Selo `Q0.0 (NA)` + Intertravamento cruzado `Q0.1 (NF)` + Segurança `I0.0 (NA)`.
-   - *Network 02 (`Q0.1` Contator Reverso `K2`):* Selo `Q0.1 (NA)` + Intertravamento cruzado `Q0.0 (NF)`.
-   - *Network 03 (`M0.1` Faixa Nominal):* `< 40 Hz` **OU (`OR`)** `> 50 Hz`.
-3. **Missão 3 (IHM / Supervisório):** Painel trifilar `380V`, reversão segura com rampa de passagem por zero (`K1 → 0 RPM → K2`), leitura de corrente (`A`) e disparo térmico `FT1`.
+- **Localmente (Laboratório / PC):** Abra `index.html` diretamente no navegador (Chrome, Edge, Firefox) ou sirva por HTTP local (`npx serve .` / extensão Live Server).
+- **GitHub Pages (Publicado):**
+  - **Modo Aluno (Sequencial):** `https://matheus-acc.github.io/lab-virtual-iiot-clp/`
+  - **Modo Demonstração / Professor (`?demo=1`):** `https://matheus-acc.github.io/lab-virtual-iiot-clp/?demo=1` (libera todos os capítulos e permite pular direto entre Missão 1, Missão 2 e Missão 3 durante explicações em aula).
 
 ---
 
-## 3. Arquitetura Modular e Integração Futura com CLP Real (IIoT)
+## 2. Estrutura Pedagógica — Visita Técnica Virtual (3 Empresas, 9 Missões)
+
+Todo aluno inicia do zero (somente o **Capítulo 1** liberado), registra seu nome completo no início e desbloqueia as próximas empresas em sequência até receber seu **Certificado Digital** em cerimônia interativa.
+
+### Capítulo 1 — LogiTech Minas (`Esteira Transportadora` • Fundamento 1: Lógica de Selo)
+1. **Missão 1 (3D & NR-12):** Inspeção do modelo **3D interativo da Esteira**, destravamento de emergência `B0`, fechamento da grade `S_NR12`, energização `Q1 (24Vcc)` e rearme do relé `K_NR12`.
+2. **Missão 2 (IDE TIA Portal — Lógica de Selo):**
+   - Vinculação manual dos endereços físicos (`%I`, `%Q`, `%M`) em **PLC tags**.
+   - **Main [OB1] — Network 1:** Selo paralelo (`Botao_Liga` + `Motor_Esteira`) em série com `Relé_NR12_OK (NA)` e `Botao_Desliga (NF)`.
+   - **Main [OB1] — Network 2:** `Motor_Esteira (NA)` + `Sensor_Metal_S1 (NA)` acionando `Pistao_Desviador_Y1`.
+   - Compilação, Download com LED `RUN` no **CLP 3D (CPU 1215C)** e bancada **Factory I/O Live**.
+3. **Missão 3 (Fábrica ao Vivo vinculada ao OB1):** A esteira executa em tempo real o programa Ladder compilado pelo aluno (com barra visual das tags `%I`/`%Q` acendendo ao vivo), separando peças metálicas e poliméricas na faixa segura `40–50 Hz`.
+
+### Capítulo 2 — MetalForça Motores (`Motor Trifásico 380V` • Fundamento 2: Intertravamento Cruzado)
+1. **Missão 1 (3D & CCM NR-12):** Modelo **3D do Motor + CCM**, rearme do relé térmico `FT1 (95-96)`, chave `380V` e `K_NR12`.
+2. **Missão 2 (IDE TIA Portal — Intertravamento `K1 ⊗ K2`):** Selos independentes para `Contator_K1_Hor` e `Contator_K2_Rev` com contato NF cruzado impedindo curto-circuito entre fases.
+3. **Missão 3 (Fábrica ao Vivo vinculada ao OB1):** Painel trifilar `380V`, reversão segura com rampa por zero executada pelas bobinas do OB1 do aluno e proteção térmica `FT1`.
+
+### Capítulo 3 — HidraQuímica Industrial (`Tanque TQ-02` • Fundamento 3: Processo Completo)
+1. **Missão 1 (3D & Skid NR-12):** Modelo **3D do Tanque + Motobomba**, abertura da válvula de sucção `V_SUC (ZS1)`, `Q1` e `K_NR12`.
+2. **Missão 2 (IDE TIA Portal — Selo + Intertravamento + Comparador):** Histerese `LSL/LSH` da motobomba `P1`, intertravamento `LSL` da válvula de descarga `XV1` e comparador `[CMP]` `40–50 Hz` ligado à memória `%M` (`Alerta_Faixa_Hz`).
+3. **Missão 3 (Fábrica ao Vivo vinculada ao OB1):** Operação contínua do Tanque `TQ-02` comandada pelo OB1 baixado, descarga via `XV1` e alarme `%M` ao vivo fora da faixa nominal.
+
+---
+
+## 3. Arquitetura Modular e Integração ESP32 / Wokwi (MQTT)
 
 ```text
 lab-virtual-iiot-clp/
-├── index.html                    # Shell SPA leve (funciona em file:// e HTTP/HTTPS)
+├── index.html                    # Shell SPA (Bootstrap 5 + Three.js + mqtt.js + módulos)
 ├── assets/
-│   ├── characters/               # Ilustrações PNG transparentes (Prof. Samuel e Prof. Matheus)
-│   └── scenes/                   # Cenários industriais 16:9 de cada capítulo
-├── css/
-│   ├── theme.css                 # Tokens visuais, tipografia, botões e modais
-│   ├── scenes.css                # Palcos full-screen, capítulos e balões de diálogo
-│   ├── missions.css              # Painéis NR-12 e editor Ladder IEC 61131-3
-│   └── hmi.css                   # Tablet IHM/Supervisório, SVG animado e console IIoT
+│   ├── characters/               # Sprites PNG transparentes (Prof. Samuel e Prof. Matheus)
+│   └── scenes/                   # Cenários industriais de cada capítulo
+├── css/                          # Estilos temáticos, 3D, tutorial spotlight, TIA Portal e IHM
+├── hardware/                     # Sketch ESP32 + diagram.json do Wokwi + guia MQTT
 └── js/
-    ├── state.js                  # Estado, XP, progressão sequencial e Modo Professor
-    ├── iiot-telemetry.js         # Barramento IIoT desacoplado (pronto para WebSocket / Node-RED / MQTT)
-    ├── ui-sprites.js             # Renderizador de diálogos dos professores
-    ├── app.js                    # Roteador de telas e gerenciamento de ciclo de vida (cleanups)
-    └── scenarios/
-        ├── scenario-registry.js  # Registro extensível de capítulos
-        ├── scenario-1-conveyor.js
-        ├── scenario-2-tank.js
-        └── scenario-3-motor.js
+    ├── state.js                  # Estado, XP, progressão, tags e programas OB1 salvos
+    ├── plc-runtime.js            # Motor de scan Ladder OB1 compartilhado + barra de tags I/Q/M
+    ├── tia-portal-ide.js         # IDE estilo TIA Portal (Project Tree, Tags manuais, OB1, Factory I/O)
+    ├── models-3d.js              # Cena 3D interativa de planta e CLP CPU 1215C (Three.js)
+    ├── hardware-bridge.js        # Ponte MQTT over WSS (broker.hivemq.com) para ESP32 / Wokwi
+    ├── tutorial-tour.js          # Tutorial guiado estilo spotlight com desfoque de fundo
+    ├── certificate.js            # Cerimônia gamificada + emissão de certificado PNG/PDF
+    ├── iiot-telemetry.js         # Barramento de eventos IIoT
+    ├── ui-sprites.js             # Diálogos e expressões dinâmicas dos professores
+    ├── mission-engines.js        # Motor interativo 3D + Quadro NR-12
+    ├── app.js                    # Roteador principal e ciclo de vida
+    └── scenarios/                # Capítulos 1, 2 e 3 modulares
 ```
 
-### Conectando a um CLP Físico (Node-RED / MQTT / OPC-UA)
-Toda telemetria e comando das missões passa por `js/iiot-telemetry.js` no formato:
-```json
-{
-  "timestamp": "14:30:12",
-  "topic": "senai/linha1/drive/freq",
-  "tag": "FREQ_SETPOINT",
-  "value": 45,
-  "unit": "Hz",
-  "level": "INFO",
-  "message": "Setpoint do inversor ajustado para 45 Hz (1350 RPM)"
-}
-```
-Para integrar com hardware real na Especialização em Indústria 4.0, basta alterar `transport.mode = "WEBSOCKET"` em `js/iiot-telemetry.js` apontando `transport.socket` para um endpoint WebSocket do **Node-RED** (`ws://<ip-gateway>:1880/ws/iiot`), fazendo ponte direta com **MQTT (Mosquitto)**, **Modbus TCP** ou **OPC-UA** no CLP da bancada.
+### Integração com ESP32 / Wokwi (Tempo Real)
+Pelo botão **🔌 Hardware** no topo (ou dentro da aba **Factory I/O Live** e da barra de I/O da Missão 3), o laboratório conecta-se via **MQTT sobre WebSocket (`wss://broker.hivemq.com:8884/mqtt`)** usando o código da sala (`senai-iiot-lab/<CÓDIGO>`):
+- `<base>/freq` (ESP32 → site): potenciômetro ajusta a frequência (`20–65 Hz`) no Factory I/O Live e na Missão 3.
+- `<base>/estop` (ESP32 → site): botão físico aciona/rearma emergência (`NR-12`).
+- `<base>/status` (site → ESP32): envia estado operacional para os LEDs do hardware físico.

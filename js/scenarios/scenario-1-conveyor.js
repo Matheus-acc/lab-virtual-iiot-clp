@@ -106,9 +106,36 @@
      ========================================================================= */
   function mountMission3(slot, ctx) {
     ctx.clearLogs();
-    const mapped = (Lab.State && Lab.State.getMappedTags && Lab.State.getMappedTags(ctx.scenarioId)) || {};
-    const motorAddr = mapped.motor || "%Q0.0";
-    const pusherAddr = mapped.pusher || "%Q0.1";
+    const DEFAULT_OB1 = {
+      ip: "192.168.0.1",
+      tags: [
+        { key: "nr12", kind: "I", name: "Relé_NR12_OK", addr: "%I0.0" },
+        { key: "start", kind: "I", name: "Botao_Liga", addr: "%I0.1" },
+        { key: "stop", kind: "I", name: "Botao_Desliga", addr: "%I0.2" },
+        { key: "sensor", kind: "I", name: "Sensor_Metal_S1", addr: "%I0.3" },
+        { key: "motor", kind: "Q", name: "Motor_Esteira", addr: "%Q0.0" },
+        { key: "pusher", kind: "Q", name: "Pistao_Desviador_Y1", addr: "%Q0.1" }
+      ],
+      networks: [
+        {
+          id: 1,
+          branch: [{ op: "NA", tagKey: "start" }, { op: "NA", tagKey: "motor" }],
+          series: [{ kind: "contact", op: "NA", tagKey: "nr12" }, { kind: "contact", op: "NF", tagKey: "stop" }],
+          coil: { tagKey: "motor" }
+        },
+        {
+          id: 2,
+          branch: [],
+          series: [{ kind: "contact", op: "NA", tagKey: "motor" }, { kind: "contact", op: "NA", tagKey: "sensor" }],
+          coil: { tagKey: "pusher" }
+        }
+      ]
+    };
+
+    const plc = Lab.PlcRuntime.createPlantLink(ctx.scenarioId, DEFAULT_OB1);
+    const motorAddr = plc.addrOf("motor", "%Q0.0");
+    const pusherAddr = plc.addrOf("pusher", "%Q0.1");
+    const sensorAddr = plc.addrOf("sensor", "%I0.3");
 
     const st = {
       running: false,
@@ -148,7 +175,7 @@
           <div class="hmi-header">
             <div class="hmi-title-group">
               <strong>LogiTech Minas — Esteira de Seleção (Lógica de Selo)</strong>
-              <small>TAGS VINCULADAS: MOTOR=${motorAddr} • PISTÃO Y1=${pusherAddr}</small>
+              <small>TAGS VINCULADAS: MOTOR=${motorAddr} • S1=${sensorAddr} • PISTÃO Y1=${pusherAddr}</small>
             </div>
             <span id="c1-plc-badge" class="plc-badge stop">PARADA</span>
           </div>
@@ -211,7 +238,7 @@
               <rect x="322" y="46" width="30" height="48" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
               <circle id="c1-sensor-led" cx="337" cy="60" r="6" fill="#334155"/>
               <line id="c1-sensor-beam" x1="337" y1="94" x2="337" y2="140" stroke="#334155" stroke-width="3" stroke-dasharray="5 4"/>
-              <text x="337" y="38" fill="#38bdf8" font-size="10.5" font-weight="bold" font-family="monospace" text-anchor="middle">SENSOR S1</text>
+              <text x="337" y="38" fill="#38bdf8" font-size="10.5" font-weight="bold" font-family="monospace" text-anchor="middle">S1 (${sensorAddr})</text>
 
               <rect x="144" y="138" width="446" height="40" rx="20" fill="url(#beltGrad)" stroke="#64748b" stroke-width="2.5"/>
               <line id="c1-belt-top" x1="164" y1="138" x2="570" y2="138" stroke="#38bdf8" stroke-width="3.5" stroke-dasharray="16 12"/>
@@ -243,6 +270,8 @@
               <text id="c1-hz-badge" x="76" y="242" fill="#ffffff" font-size="14" font-weight="bold" font-family="monospace" text-anchor="middle">45 Hz</text>
             </svg>
           </div>
+
+          <div id="c1-tag-strip" class="plc-io-strip"></div>
 
           <div class="hmi-controls" id="c1-controls-tour">
             <button id="c1-btn-start" class="hmi-btn start">▶ Iniciar</button>
@@ -358,6 +387,20 @@
     const elKpiAlarm = document.getElementById("c1-kpi-alarm");
     const elBtnEstop = document.getElementById("c1-btn-estop");
     const elBtnFinish = document.getElementById("c1-btn-finish");
+    const tagStrip = plc.mountTagStrip(document.getElementById("c1-tag-strip"));
+
+    function runPlcScan(pulseStart = false, pulseStop = false) {
+      const inState = {
+        nr12: !st.estop && !st.faultTrip,
+        start: !!pulseStart,
+        stop: !!pulseStop,
+        sensor: !!st.sensorActive
+      };
+      const out = plc.scan(inState, st.freq);
+      st.running = !!out.motor;
+      tagStrip.update(inState, out);
+      return out;
+    }
 
     const isSafeFreq = (f) => f >= 40 && f <= 50;
 
@@ -446,6 +489,7 @@
             st.outBandSec = 0;
             st.wasOutBand = false;
             st.goalBandHandled = true;
+            runPlcScan();
             updateGoalsUI();
             updateControlsUI();
           };
@@ -487,15 +531,15 @@
     document.getElementById("c1-btn-start").onclick = () => {
       if (st.estop || st.faultTrip) return;
       if (!st.running) {
-        st.running = true;
-        if (!isSafeFreq(st.freq)) st.wasOutBand = true;
+        runPlcScan(true, false);
+        if (st.running && !isSafeFreq(st.freq)) st.wasOutBand = true;
         updateControlsUI();
       }
     };
 
     document.getElementById("c1-btn-pause").onclick = () => {
       if (st.running) {
-        st.running = false;
+        runPlcScan(false, true);
         if (st.wasOutBand) {
           st.wasOutBand = false;
           st.outBandSec = 0;
@@ -517,12 +561,12 @@
     elBtnEstop.onclick = () => {
       if (!st.estop) {
         st.estop = true;
-        st.running = false;
         st.outBandSec = 0;
         st.goalSafetyOrRev = true;
       } else {
         st.estop = false;
       }
+      runPlcScan();
       updateGoalsUI();
       updateControlsUI();
     };
@@ -538,6 +582,8 @@
         toggleEstop: () => elBtnEstop.onclick(),
         getStatus: () => ({ chapter: 1, running: st.running, freq: st.freq, estop: st.estop, fault: st.faultTrip })
       });
+      const offHwStatus = Lab.Hardware.on("status", () => runPlcScan());
+      ctx.onCleanup(offHwStatus);
     }
 
     elBtnFinish.onclick = () => {
@@ -580,8 +626,8 @@
           st.outBandSec += dt;
           st.temp = Math.min(92, st.temp + dt * (st.freq > 50 ? 4.2 : 2.8));
           if (st.outBandSec >= 4.5) {
-            st.running = false;
             st.faultTrip = true;
+            runPlcScan();
             ctx.setDialogue({
               speaker: "samuel",
               mood: "decepcionado",
@@ -637,6 +683,7 @@
           elSensorLed.setAttribute("fill", metalUnderSensor ? "#10b981" : "#334155");
           elSensorBeam.setAttribute("stroke", metalUnderSensor ? "#10b981" : "#334155");
         }
+        runPlcScan();
         const targetExt = activeDivert ? 32 : 0;
         st.pusherExt += (targetExt - st.pusherExt) * Math.min(1, dt * 16);
 
@@ -648,6 +695,12 @@
         elPusher.setAttribute("transform", `translate(0, ${st.pusherExt.toFixed(1)})`);
         renderPartsSvg();
       } else {
+        if (st.sensorActive) {
+          st.sensorActive = false;
+          elSensorLed.setAttribute("fill", "#334155");
+          elSensorBeam.setAttribute("stroke", "#334155");
+        }
+        runPlcScan();
         st.temp += (41.5 - st.temp) * dt * 0.4;
         st.pusherExt += (0 - st.pusherExt) * Math.min(1, dt * 10);
         elPusher.setAttribute("transform", `translate(0, ${st.pusherExt.toFixed(1)})`);
@@ -663,6 +716,7 @@
       rafId = requestAnimationFrame(step);
     }
 
+    runPlcScan();
     updateGoalsUI();
     updateControlsUI();
     rafId = requestAnimationFrame(step);

@@ -98,6 +98,7 @@
             <div class="home-actions stagger-5">
               <button id="btn-play" class="btn-cta">▶ ${hasProgress ? "Continuar Jornada" : "Começar Jornada"}</button>
               ${hasSession ? '<button id="btn-reset" class="btn-ghost">Novo aluno / Reiniciar</button>' : ""}
+              <button type="button" class="btn-ghost btn-sm" data-open-hw title="Conectar ESP32 / Wokwi (opcional)">🔌 Hardware</button>
             </div>
           </div>
         </div>

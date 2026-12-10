@@ -1,0 +1,180 @@
+/* Painel de conexão com hardware (ESP32 / Wokwi) */
+.hw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(3, 7, 15, 0.84);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.hw-modal {
+  width: 100%;
+  max-width: 560px;
+  background: #0a1222;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hw-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.hw-top h3 {
+  font-size: 1.05rem;
+}
+
+.hw-lead {
+  font-size: 0.88rem;
+  color: var(--text-300);
+}
+
+.hw-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-300);
+  background: rgba(20, 30, 48, 0.8);
+}
+
+.hw-pill.online {
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.6);
+}
+
+.hw-pill.connecting {
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.hw-pill.error {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.hw-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+.hw-code-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hw-input {
+  flex: 1;
+  background: #060b14;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: var(--text-100);
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hw-input:focus {
+  outline: 2px solid var(--accent-blue);
+}
+
+.hw-live {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hw-live-card {
+  background: rgba(10, 17, 31, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+
+.hw-live-card span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-500);
+  text-transform: uppercase;
+}
+
+.hw-live-card strong {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.hw-topics {
+  font-size: 0.76rem;
+  color: var(--text-500);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hw-topics code {
+  color: #93c5fd;
+  word-break: break-all;
+}
+
+.hw-error {
+  color: #fca5a5;
+  font-size: 0.8rem;
+  min-height: 1em;
+}
+
+.hw-note {
+  font-size: 0.76rem;
+  color: #fbbf24;
+}
+
+.hw-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Indicador no botão da topbar */
+#btn-hw[data-state="online"] {
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+#btn-hw[data-state="connecting"] {
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+#btn-hw[data-state="error"] {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+@media (max-width: 520px) {
+  .hw-live {
+    grid-template-columns: 1fr;
+  }
+}

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/missions.css" />
   <link rel="stylesheet" href="css/animations.css" />
   <link rel="stylesheet" href="css/certificate.css" />
+  <link rel="stylesheet" href="css/hardware.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -35,6 +36,7 @@
           <span class="xp-dot"></span>
           <span id="xp-display">0 XP</span>
         </div>
+        <button id="btn-hw" class="btn-secondary btn-sm" data-open-hw title="Conectar ESP32 / Wokwi">🔌 Hardware</button>
         <button id="btn-chapters" class="btn-secondary btn-sm hidden">Capítulos</button>
       </div>
     </header>
@@ -58,8 +60,10 @@
   </div>
 
   <!-- Scripts modulares sem dependência de bundler (funciona em file:// e GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script src="js/state.js"></script>
   <script src="js/iiot-telemetry.js"></script>
+  <script src="js/hardware-bridge.js"></script>
   <script src="js/ui-sprites.js"></script>
   <script src="js/certificate.js"></script>
   <script src="js/mission-engines.js"></script>

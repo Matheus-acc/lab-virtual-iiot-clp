@@ -631,6 +631,15 @@
     document.getElementById("c3-freq-minus").onclick = () => setFreq(st.freq - 5);
     document.getElementById("c3-freq-plus").onclick = () => setFreq(st.freq + 5);
 
+    if (Lab.Hardware) {
+      Lab.Hardware.bindToMission(ctx, {
+        setFreq: (hz) => setFreq(hz),
+        isEstop: () => st.estop,
+        toggleEstop: () => elBtnEstop.onclick(),
+        getStatus: () => ({ chapter: 3, running: st.activeContactor !== "NONE", freq: st.freq, estop: st.estop, fault: st.faultTrip })
+      });
+    }
+
     elBtnFinish.onclick = () => {
       ctx.complete(
         120,

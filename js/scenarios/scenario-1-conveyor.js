@@ -665,6 +665,16 @@
     document.getElementById("c1-freq-minus").onclick = () => setFrequency(st.freq - 5);
     document.getElementById("c1-freq-plus").onclick = () => setFrequency(st.freq + 5);
 
+    // Hardware opcional (ESP32 / Wokwi): potenciômetro -> Hz, botão -> emergência
+    if (Lab.Hardware) {
+      Lab.Hardware.bindToMission(ctx, {
+        setFreq: (hz) => setFrequency(hz),
+        isEstop: () => st.estop,
+        toggleEstop: () => elBtnEstop.onclick(),
+        getStatus: () => ({ chapter: 1, running: st.running, freq: st.freq, estop: st.estop, fault: st.faultTrip })
+      });
+    }
+
     elBtnFinish.onclick = () => {
       ctx.complete(
         120,

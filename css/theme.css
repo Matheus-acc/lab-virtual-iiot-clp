@@ -33,11 +33,17 @@
 
 html, body {
   min-height: 100%;
-  background: radial-gradient(circle at top right, #162238 0%, var(--bg-950) 60%);
-  color: var(--text-100);
-  font-family: var(--font-sans);
+  background: radial-gradient(circle at top right, #162238 0%, var(--bg-950) 60%) !important;
+  color: var(--text-100) !important;
+  font-family: var(--font-sans) !important;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Proteção contra resets do Bootstrap 5 */
+h1, h2, h3, h4, p {
+  margin-top: 0;
+  color: inherit;
 }
 
 .hidden {

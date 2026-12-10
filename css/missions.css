@@ -126,6 +126,56 @@
   border-top: 1px solid rgba(56, 189, 248, 0.16);
 }
 
+/* Viewport 3D Interativo (Three.js) */
+.viewport-3d-wrap {
+  position: relative;
+  border-radius: 14px;
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  background: #050b16;
+  margin-bottom: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.7);
+}
+
+.viewport-3d-hud {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.hud3d-hint {
+  font-size: 0.76rem;
+  color: #bae6fd;
+  background: rgba(6, 11, 22, 0.78);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.hud3d-hover {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: rgba(8, 15, 28, 0.94);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 /* =========================================================================
    MISSÃO 1 — QUADRO ELÉTRICO INDUSTRIAL INTERATIVO (CHAPA + TRILHO DIN + CLP)
    ========================================================================= */

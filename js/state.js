@@ -1,17 +1,18 @@
 (function (global) {
   const Lab = (global.LabIIoT = global.LabIIoT || {});
-  // v2: chave nova => todo aluno começa do zero (ignora progresso/teste antigo)
-  const STORAGE_KEY = "lab_virtual_iiot_clp_v2";
+  // v3: ordem didática atualizada (1. Selo -> 2. Intertravamento -> 3. Processo Completo) + mapeamento manual de tags
+  const STORAGE_KEY = "lab_virtual_iiot_clp_v3";
 
   const defaultState = {
     playerName: "",
     xp: 0,
     unlockedChapter: 1,
     completedChapters: [],
-    introSeen: false, // narração animada dos capítulos já foi vista
+    introSeen: false,
     currentScreen: "home", // 'home' | 'chapters' | 'scenario'
     activeScenarioId: null,
-    activeMission: 1
+    activeMission: 1,
+    mappedTagsByScenario: {}
   };
 
   function loadState() {
@@ -34,7 +35,7 @@
     }
   }
 
-  // Atalho de apresentação (não aparece na interface): abrir com ?demo=1 libera todos os capítulos
+  // Atalho de apresentação para professores (?demo=1): libera todos os capítulos e permite pular para qualquer missão
   const demoUnlock = /[?&]demo=1\b/.test(global.location.search);
 
   Lab.State = {
@@ -63,6 +64,14 @@
       }
       saveState();
     },
+    setMappedTags(scenarioId, tagsMap) {
+      state.mappedTagsByScenario = state.mappedTagsByScenario || {};
+      state.mappedTagsByScenario[scenarioId] = tagsMap;
+      saveState();
+    },
+    getMappedTags(scenarioId) {
+      return (state.mappedTagsByScenario && state.mappedTagsByScenario[scenarioId]) || null;
+    },
     isChapterUnlocked(chapterId) {
       return demoUnlock || chapterId <= state.unlockedChapter;
     },
@@ -70,7 +79,7 @@
       return demoUnlock;
     },
     resetProgress() {
-      Object.assign(state, { ...defaultState, completedChapters: [] });
+      Object.assign(state, { ...defaultState, completedChapters: [], mappedTagsByScenario: {} });
       saveState();
     },
     save: saveState

@@ -2,15 +2,16 @@
   const Lab = global.LabIIoT;
 
   /* =========================================================================
-     CAPÍTULO 2 • MISSÃO 1 — QUADRO NR-12 & VÁLVULA DE SUCÇÃO (SKID TQ-02)
+     CAPÍTULO 3 (EMPRESA 3: HIDRAQUÍMICA) • MISSÃO 1 — 3D TANQUE + SUCÇÃO
      ========================================================================= */
   function mountMission1(slot, ctx) {
     Lab.Engines.mountInteractivePanelNR12(slot, ctx, {
-      title: "Missão 1 — Quadro do Skid Hidráulico & NR-12",
-      panelCode: "QUADRO SKID-02 • TANQUE TQ-02",
-      topicPrefix: "senai/linha2",
+      modelType: "tank",
+      title: "Missão 1 — Ambientação 3D & Skid TQ-02 (HidraQuímica Industrial)",
+      panelCode: "SKID-02 • TANQUE TQ-02",
+      topicPrefix: "senai/linha3",
       introSpeech:
-        "No Skid do Tanque TQ-02, cuidado redobrado: destrave o cogumelo B0, gire o volante da Válvula de Sucção V_SUC para não queimar a bomba a seco, acione a chave geral Q1 e pressione o botão azul do relé até energizar I0.0 no CLP!",
+        "3ª e última parada: HidraQuímica Industrial! Gire o Tanque TQ-02 em 3D, destrave B0, abra o volante da Válvula de Sucção V_SUC para escorvar a bomba, ligue Q1 e rearme o relé NR-12!",
       fieldDevice: {
         type: "valve",
         tag: "V_SUC SUCÇÃO",
@@ -18,220 +19,101 @@
         name: "Válvula de Sucção",
         actionLabel: "Fechada • Girar Volante",
         okLabel: "Aberta c/ Água (CH2 OK)",
-        dropSpeech:
-          "Você fechou o volante de sucção V_SUC! A chave fim de curso ZS1 derrubou imediatamente o relé K_NR12 e o borne I0.0 do CLP para salvar a motobomba de girar a seco."
+        dropSpeech: "Você fechou V_SUC! A chave ZS1 derrubou I0.0 para proteger a motobomba contra giro a seco."
       },
       q1Name: "Disjuntor Geral + 24Vcc",
-      q1BlockTitle: "Risco de Cavitação e Giro a Seco (Q1)",
-      q1BlockFieldDetail:
-        "A <strong>Válvula de Sucção (V_SUC)</strong> ainda está fechada! Energizar o skid sem água na linha de entrada destrói o selo mecânico da motobomba. Gire o volante antes de ligar Q1.",
-      q1BlockB0Detail:
-        "O <strong>Botão Cogumelo (B0)</strong> do skid ainda está travado! Destrave B0 antes de manobrar Q1.",
+      q1BlockTitle: "Risco de Cavitação a Seco (Q1)",
+      q1BlockFieldDetail: "A <strong>Válvula de Sucção (V_SUC)</strong> está fechada no 3D! Gire o volante vermelho antes de ligar Q1.",
+      q1BlockB0Detail: "O <strong>Cogumelo (B0)</strong> ainda está travado! Destrave B0 antes de manobrar Q1.",
       completeModalHtml:
-        "<h3>Skid Hidráulico Conectado ao CLP!</h3><p>Linha escorvada com água e borne seguro <code>I0.0 = 1</code> ativo na CPU. Vamos programar a histerese de nível passo a passo!</p>"
+        "<h3>Skid HidraQuímica Conectado!</h3><p>Linha escorvada e <code>I0.0 = 1</code> no CLP. Vamos ao TIA Portal juntar <strong>Selo + Intertravamento + Comparador</strong> no processo completo!</p>"
     });
   }
 
   /* =========================================================================
-     CAPÍTULO 2 • MISSÃO 2 — PROGRAMAÇÃO CLP PASSO A PASSO (HISTERESE LSL/LSH)
+     CAPÍTULO 3 • MISSÃO 2 — IDE TIA PORTAL (PROCESSO COMPLETO)
      ========================================================================= */
   function mountMission2(slot, ctx) {
-    const TAGS = [
-      { v: "NONE", label: "-- Escolher Sinal --" },
-      { v: "I0.0", label: "I0.0 (NR-12 + Sucção OK)" },
-      { v: "I0.1", label: "I0.1 (Nível Baixo LSL 25%)" },
-      { v: "I0.2", label: "I0.2 (Nível Alto LSH 85%)" },
-      { v: "Q0.0", label: "Q0.0 (Motobomba P1)" },
-      { v: "Q0.1", label: "Q0.1 (Válvula XV1)" }
-    ];
+    function hasBranchPair(net, k1, op1, k2, op2) {
+      if (net.branch.length !== 2) return false;
+      const a = `${net.branch[0].tagKey}:${net.branch[0].op}`;
+      const b = `${net.branch[1].tagKey}:${net.branch[1].op}`;
+      return (a === `${k1}:${op1}` && b === `${k2}:${op2}`) || (a === `${k2}:${op2}` && b === `${k1}:${op1}`);
+    }
+    function hasSeries(net, key, op) {
+      return net.series.some((s) => s.kind === "contact" && s.tagKey === key && s.op === op);
+    }
 
-    const selTag = (id, cur) =>
-      `<select id="${id}">${TAGS.map((o) => `<option value="${o.v}" ${o.v === cur ? "selected" : ""}>${o.label}</option>`).join("")}</select>`;
-    const selType = (id, cur) =>
-      `<select id="${id}"><option value="NA" ${cur === "NA" ? "selected" : ""}>─┤ ├─ (NA)</option><option value="NF" ${cur === "NF" ? "selected" : ""}>─┤/├─ (NF)</option></select>`;
-
-    const state = {
-      n1LowTag: "NONE",
-      n1LowType: "NA",
-      n1SealTag: "NONE",
-      n1SealType: "NA",
-      n1SafeTag: "NONE",
-      n1SafeType: "NA",
-      n1HighTag: "NONE",
-      n1HighType: "NA",
-      n2SafeTag: "NONE",
-      n2SafeType: "NA",
-      n2MinTag: "NONE",
-      n2MinType: "NA",
-      n3Min: "30",
-      n3Op: "AND",
-      n3Max: "60"
-    };
-
-    Lab.Engines.mountStepByStepPLC(slot, ctx, {
-      title: "Missão 2 — Programação do CLP (Controle de Nível)",
-      plcCode: "CLP TANQUE TQ-02 • OB1",
-      topicPrefix: "senai/linha2",
-      state,
-      ioList: [
-        { tag: "I0.0", desc: "NR-12 + Sucção OK", alwaysOn: true },
-        { tag: "I0.1", desc: "Sensor LSL (1 = >25%)" },
-        { tag: "I0.2", desc: "Sensor LSH (1 = 85%)" },
-        { tag: "Q0.0", desc: "Motobomba P1" },
-        { tag: "Q0.1", desc: "Libera Válvula XV1" },
-        { tag: "M0.1", desc: "Alerta Pressão/Hz" }
+    Lab.TiaIDE.mount(slot, ctx, {
+      plcCode: "CLP HIDRAQUÍMICA • OB1",
+      topicPrefix: "senai/linha3",
+      introSpeech:
+        "Desafio final de programação! Aqui combinamos tudo: vincule as tags em 'PLC tags' (inclusive uma Memória %M para o alarme!), monte a histerese LSL/LSH da bomba P1, o intertravamento da válvula XV1 e o comparador de 40–50 Hz!",
+      tags: [
+        { key: "nr12", kind: "I", name: "Seguranca_Succao_OK", hardwareNote: "Relé K_NR12 + chave ZS1", defaultSimOn: true },
+        { key: "lsl", kind: "I", name: "Nivel_Baixo_LSL", hardwareNote: "Sensor capacitivo 25% (1 = com água)" },
+        { key: "lsh", kind: "I", name: "Nivel_Alto_LSH", hardwareNote: "Sensor topo 85% (1 = tanque cheio)" },
+        { key: "pump", kind: "Q", name: "Motobomba_P1", hardwareNote: "Acionamento da motobomba P1" },
+        { key: "valve", kind: "Q", name: "Valvula_Descarga_XV1", hardwareNote: "Solenoide XV1 de envio à fábrica" },
+        { key: "alarm", kind: "M", name: "Alerta_Faixa_Hz", hardwareNote: "Memória interna de alerta 40–50 Hz" }
       ],
-      completeModalHtml:
-        "<h3>Malha de Nível Carregada!</h3><p>Histerese <code>LSL / LSH</code> e proteções hidráulicas em modo <strong>RUN</strong>. Vamos operar o tanque TQ-02 na fábrica!</p>",
-      steps: [
+      networks: [
         {
-          tabLabel: "Histerese da Bomba",
-          coilTag: "Q0.0",
-          highlightTags: ["I0.0", "I0.1", "I0.2", "Q0.0"],
-          heading: "Enchimento Automático com Histerese (LSL 25% até LSH 85%)",
-          goal: "Parta a bomba Q0.0 quando o tanque estiver vazio (I0.1 = 0, logo NF), mantenha pelo selo Q0.0 (NA), exija I0.0 (NA) e desligue ao bater no topo LSH I0.2 (NF).",
-          coachIntro:
-            "Passo 1: Histerese clássica! Quando o tanque está vazio (<25%), o sensor I0.1 vale 0 — então use I0.1 em NF para ligar a bomba, Q0.0 (NA) em paralelo como selo, I0.0 (NA) para segurança e I0.2 (NF) para cortar em 85%!",
-          renderRung: (s) => `
-            <div class="branch-group">
-              <span class="branch-label">Nível Baixo + Selo Bomba</span>
-              <div class="contact-slot">${selTag("t1-low-tag", s.n1LowTag)} ${selType("t1-low-type", s.n1LowType)}</div>
-              <div class="contact-slot">${selTag("t1-seal-tag", s.n1SealTag)} ${selType("t1-seal-type", s.n1SealType)}</div>
-            </div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("t1-safe-tag", s.n1SafeTag)} ${selType("t1-safe-type", s.n1SafeType)}</div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("t1-high-tag", s.n1HighTag)} ${selType("t1-high-type", s.n1HighType)}</div>
-            <span class="wire"></span>
-            <div class="coil-node">( Q0.0 • Bomba P1 )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["t1-low-tag", "n1LowTag"],
-              ["t1-low-type", "n1LowType"],
-              ["t1-seal-tag", "n1SealTag"],
-              ["t1-seal-type", "n1SealType"],
-              ["t1-safe-tag", "n1SafeTag"],
-              ["t1-safe-type", "n1SafeType"],
-              ["t1-high-tag", "n1HighTag"],
-              ["t1-high-type", "n1HighType"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            const p1 = `${s.n1LowTag}:${s.n1LowType}`;
-            const p2 = `${s.n1SealTag}:${s.n1SealType}`;
-            const hasLow = p1 === "I0.1:NF" || p2 === "I0.1:NF";
-            const hasSeal = p1 === "Q0.0:NA" || p2 === "Q0.0:NA";
-            const s1 = `${s.n1SafeTag}:${s.n1SafeType}`;
-            const s2 = `${s.n1HighTag}:${s.n1HighType}`;
-            const hasSafe = s1 === "I0.0:NA" || s2 === "I0.0:NA";
-            const hasHigh = s1 === "I0.2:NF" || s2 === "I0.2:NF";
-            if (!hasLow) return { ok: false, msg: "No bloco paralelo, use I0.1 (Nível Baixo LSL) em contato NF ─┤/├─ para fechar quando o tanque estiver abaixo de 25% (I0.1 = 0)." };
-            if (!hasSeal) return { ok: false, msg: "Falta o selo de histerese! No segundo ramo paralelo, coloque Q0.0 (Motobomba P1) em modo NA ─┤ ├─ para continuar enchendo até 85%." };
-            if (!hasSafe) return { ok: false, msg: "Inclua I0.0 (NR-12 + Sucção OK) em modo NA ─┤ ├─ em série para proteger a bomba!" };
-            if (!hasHigh) return { ok: false, msg: "Para evitar transbordo em 85%, coloque I0.2 (Nível Alto LSH) em contato NF ─┤/├─ em série!" };
-            return { ok: true, msg: "Histerese perfeita: liga abaixo de 25%, segura pelo selo e corta cravado em 85%!" };
+          id: 1,
+          title: "Processo Completo — Histerese da Motobomba P1",
+          hint: "Ramo paralelo: Nivel_Baixo_LSL (NF) + Selo Motobomba_P1 (NA). Série: Seguranca_Succao_OK (NA) + Nivel_Alto_LSH (NF) → Motobomba_P1.",
+          supportsBranch: true,
+          validate: (net) => {
+            if (!net.coil || net.coil.tagKey !== "pump") return { ok: false, msg: "A bobina da Network 1 deve acionar 'Motobomba_P1'." };
+            if (!hasBranchPair(net, "lsl", "NF", "pump", "NA")) return { ok: false, msg: "No ramo paralelo (Selo/Histerese), use Nivel_Baixo_LSL (NF) e Motobomba_P1 (NA)!" };
+            if (!hasSeries(net, "nr12", "NA")) return { ok: false, msg: "Falta Seguranca_Succao_OK (NA) em série!" };
+            if (!hasSeries(net, "lsh", "NF")) return { ok: false, msg: "Para evitar transbordo em 85%, coloque Nivel_Alto_LSH em contato NF ─┤/├─!" };
+            return { ok: true, msg: "Histerese LSL/LSH da motobomba P1 validada!" };
           }
         },
         {
-          tabLabel: "Bloqueio Válvula XV1",
-          coilTag: "Q0.1",
-          highlightTags: ["I0.0", "I0.1", "Q0.1"],
-          heading: "Proteção da Válvula de Descarga XV1",
-          goal: "Só libere a abertura da válvula de envio Q0.1 quando houver Segurança OK (I0.0 NA) E nível acima do mínimo LSL (I0.1 NA).",
-          coachIntro:
-            "Passo 2: Se a válvula XV1 abrir com o tanque vazio, entra ar na linha da fábrica! Exija I0.0 (NA) e I0.1 (NA) para liberar Q0.1.",
-          renderRung: (s) => `
-            <div class="contact-slot">${selTag("t2-safe-tag", s.n2SafeTag)} ${selType("t2-safe-type", s.n2SafeType)}</div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("t2-min-tag", s.n2MinTag)} ${selType("t2-min-type", s.n2MinType)}</div>
-            <span class="wire"></span>
-            <div class="coil-node">( Q0.1 • Libera XV1 )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["t2-safe-tag", "n2SafeTag"],
-              ["t2-safe-type", "n2SafeType"],
-              ["t2-min-tag", "n2MinTag"],
-              ["t2-min-type", "n2MinType"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            const a = `${s.n2SafeTag}:${s.n2SafeType}`;
-            const b = `${s.n2MinTag}:${s.n2MinType}`;
-            if (!((a === "I0.0:NA" || b === "I0.0:NA") && (a === "I0.1:NA" || b === "I0.1:NA"))) {
-              return { ok: false, msg: "Combine I0.0 (NR-12 + Sucção OK) em NA ─┤ ├─ com I0.1 (Nível Baixo LSL) em NA ─┤ ├─ para só permitir descarga quando houver água acima de 25%!" };
+          id: 2,
+          title: "Intertravamento da Válvula de Descarga XV1",
+          hint: "Em série: Seguranca_Succao_OK (NA) + Nivel_Baixo_LSL (NA) → Bobina Valvula_Descarga_XV1.",
+          supportsBranch: false,
+          validate: (net) => {
+            if (!net.coil || net.coil.tagKey !== "valve") return { ok: false, msg: "A bobina da Network 2 deve acionar 'Valvula_Descarga_XV1'." };
+            if (!hasSeries(net, "nr12", "NA") || !hasSeries(net, "lsl", "NA")) {
+              return { ok: false, msg: "Coloque Seguranca_Succao_OK (NA) e Nivel_Baixo_LSL (NA) em série para proteger contra esvaziamento!" };
             }
-            return { ok: true, msg: "Válvula XV1 protegida contra descarga a vazio!" };
+            return { ok: true, msg: "Válvula XV1 protegida!" };
           }
         },
         {
-          tabLabel: "Pressão 40–50 Hz",
-          coilTag: "M0.1",
-          highlightTags: ["Q0.0", "M0.1"],
-          heading: "Supervisão Hidráulica do Inversor (40 a 50 Hz)",
-          goal: "Dispare o alerta M0.1 se a bomba operar em baixa pressão (< 40 Hz) OU sobrepressão (> 50 Hz).",
-          coachIntro:
-            "Passo 3: Abaixo de 40 Hz a bomba não vence a coluna d'água; acima de 50 Hz força os flanges. Monte a janela com OU (OR)!",
-          renderRung: (s) => `
-            <div class="contact-fixed">─┤ ├─ &nbsp;Q0.0</div>
-            <span class="wire"></span>
-            <div class="contact-slot">
-              <span>FREQ &lt;</span>
-              <select id="t3-min">
-                <option value="30" ${s.n3Min === "30" ? "selected" : ""}>30 Hz</option>
-                <option value="40" ${s.n3Min === "40" ? "selected" : ""}>40 Hz</option>
-                <option value="45" ${s.n3Min === "45" ? "selected" : ""}>45 Hz</option>
-              </select>
-            </div>
-            <div class="contact-slot">
-              <select id="t3-op">
-                <option value="AND" ${s.n3Op === "AND" ? "selected" : ""}>E (AND)</option>
-                <option value="OR" ${s.n3Op === "OR" ? "selected" : ""}>OU (OR)</option>
-              </select>
-            </div>
-            <div class="contact-slot">
-              <span>FREQ &gt;</span>
-              <select id="t3-max">
-                <option value="45" ${s.n3Max === "45" ? "selected" : ""}>45 Hz</option>
-                <option value="50" ${s.n3Max === "50" ? "selected" : ""}>50 Hz</option>
-                <option value="60" ${s.n3Max === "60" ? "selected" : ""}>60 Hz</option>
-              </select>
-            </div>
-            <span class="wire"></span>
-            <div class="coil-node">( M0.1 • Alerta )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["t3-min", "n3Min"],
-              ["t3-op", "n3Op"],
-              ["t3-max", "n3Max"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            if (s.n3Min !== "40" || s.n3Max !== "50") return { ok: false, msg: "Ajuste os limites para < 40 Hz e > 50 Hz." };
-            if (s.n3Op !== "OR") return { ok: false, msg: "Troque E (AND) por OU (OR) para detectar desvios nos dois extremos da faixa!" };
-            return { ok: true, msg: "Supervisão hidráulica 40–50 Hz validada!" };
+          id: 3,
+          title: "Supervisão Analógica / Frequência (40–50 Hz)",
+          hint: "Série: Motobomba_P1 (NA) + [CMP] (< 40 Hz OU > 50 Hz) → Bobina Alerta_Faixa_Hz (%M).",
+          supportsBranch: false,
+          supportsCmp: true,
+          validate: (net) => {
+            if (!net.coil || net.coil.tagKey !== "alarm") return { ok: false, msg: "A bobina da Network 3 deve ativar a memória 'Alerta_Faixa_Hz'." };
+            if (!hasSeries(net, "pump", "NA")) return { ok: false, msg: "Coloque Motobomba_P1 (NA) em série com o comparador!" };
+            const cmp = net.series.find((s) => s.kind === "cmp");
+            if (!cmp) return { ok: false, msg: "Adicione o bloco '[CMP] Faixa Hz' da barra superior!" };
+            if (cmp.minHz !== "40" || cmp.maxHz !== "50") return { ok: false, msg: "Ajuste o comparador para < 40 Hz e > 50 Hz." };
+            if (cmp.op !== "OR") return { ok: false, msg: "Use operador OU (OR) no comparador — nunca pode ser <40 e >50 ao mesmo tempo!" };
+            return { ok: true, msg: "Comparador 40–50 Hz validado!" };
           }
         }
-      ]
+      ],
+      completeModalHtml:
+        "<h3>Processo Completo no CLP!</h3><p>Selo, Intertravamento e Comparador carregados na CPU da HidraQuímica! Vamos operar o tanque TQ-02 em campo!</p>"
     });
   }
 
   /* =========================================================================
-     CAPÍTULO 2 • MISSÃO 3 — OPERAÇÃO NA FÁBRICA (TANQUE AMPLIADO, SEM LOG)
+     CAPÍTULO 3 • MISSÃO 3 — OPERAÇÃO NA FÁBRICA (TANQUE TQ-02)
      ========================================================================= */
   function mountMission3(slot, ctx) {
     ctx.clearLogs();
+    const mapped = (Lab.State && Lab.State.getMappedTags && Lab.State.getMappedTags(ctx.scenarioId)) || {};
+    const pumpAddr = mapped.pump || "%Q0.0";
+    const valveAddr = mapped.valve || "%Q0.1";
 
     const st = {
       pumpRunning: false,
@@ -251,9 +133,10 @@
 
     ctx.setDialogue({
       speaker: "samuel",
+      mood: "apresentando",
       role: "Professor de Automação",
       text:
-        "Tanque TQ-02 na tela! Ligue a motobomba P1 entre 40 e 50 Hz para encher até o corte automático em 85% (LSH), abra a válvula XV1 para enviar líquido à linha e teste a proteção fora da faixa segura!",
+        "Tanque TQ-02 da HidraQuímica na tela! Encha o tanque em 40–50 Hz até o corte LSH (85%), simule um desvio de frequência e abra a válvula XV1!",
       autoHideMs: 9000
     });
 
@@ -262,8 +145,8 @@
         <div class="hmi-tablet">
           <div class="hmi-header">
             <div class="hmi-title-group">
-              <strong>Estação Linha 02 — Bombeamento e Tanque TQ-02</strong>
-              <small>MOTOBOMBA P1 + SENSORES LSL/LSH + VÁLVULA XV1</small>
+              <strong>HidraQuímica — Tanque TQ-02 (Processo Completo)</strong>
+              <small>TAGS VINCULADAS: BOMBA P1=${pumpAddr} • VÁLVULA XV1=${valveAddr}</small>
             </div>
             <span id="c2-plc-badge" class="plc-badge stop">BOMBA PARADA</span>
           </div>
@@ -291,7 +174,6 @@
               <rect width="720" height="300" fill="url(#c2Bg)"/>
               <line x1="0" y1="264" x2="720" y2="264" stroke="#1e3a5f" stroke-width="3"/>
 
-              <!-- Torre Andon -->
               <g transform="translate(52, 22)">
                 <rect x="-7" y="54" width="14" height="50" fill="#334155"/>
                 <rect x="-11" y="0" width="22" height="56" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
@@ -300,15 +182,12 @@
                 <circle id="c2-andon-g" cx="0" cy="45" r="6" fill="#0d3828"/>
               </g>
 
-              <!-- Tubulação de Recalque -->
               <path d="M 145 202 L 205 202 L 205 32 L 348 32 L 348 56" fill="none" stroke="#334155" stroke-width="15" stroke-linejoin="round"/>
               <path id="c2-pipe-in" d="M 145 202 L 205 202 L 205 32 L 348 32 L 348 56" fill="none" stroke="#0f172a" stroke-width="8" stroke-dasharray="12 10"/>
 
-              <!-- Tubulação de Descarga -->
               <path d="M 476 232 L 680 232" fill="none" stroke="#334155" stroke-width="15"/>
               <path id="c2-pipe-out" d="M 476 232 L 680 232" fill="none" stroke="#0f172a" stroke-width="8" stroke-dasharray="12 10"/>
 
-              <!-- Motobomba Centrífuga P1 Ampliada -->
               <rect x="60" y="246" width="94" height="18" rx="4" fill="#334155"/>
               <circle cx="107" cy="206" r="38" fill="#1e3a8a" stroke="#60a5fa" stroke-width="3"/>
               <g id="c2-pump-rotor" transform="translate(107, 206)">
@@ -317,33 +196,28 @@
                 <line x1="0" y1="-18" x2="0" y2="18" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
                 <circle r="5" fill="#ffffff"/>
               </g>
-              <text x="107" y="284" fill="#93c5fd" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">MOTOBOMBA P1</text>
+              <text x="107" y="284" fill="#93c5fd" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">P1 (${pumpAddr})</text>
 
-              <!-- Tanque Industrial TQ-02 (x=256..476, y=54..252 -> altura líquida 190px, base y=248) -->
               <rect x="256" y="54" width="220" height="200" rx="12" fill="url(#tankMetal)" stroke="#64748b" stroke-width="3"/>
               <rect id="c2-water-rect" x="261" y="214" width="210" height="34" rx="5" fill="url(#waterGrad)"/>
 
-              <!-- LSH 85% (y = 248 - 0.85*188 = 88) -->
               <line x1="261" y1="88" x2="471" y2="88" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6 4"/>
               <circle id="c2-led-lsh" cx="494" cy="88" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
               <text x="508" y="92" fill="#fcd34d" font-size="11" font-weight="bold" font-family="monospace">LSH 85% (TOPO)</text>
 
-              <!-- LSL 25% (y = 248 - 0.25*188 = 201) -->
               <line x1="261" y1="201" x2="471" y2="201" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 4"/>
               <circle id="c2-led-lsl" cx="494" cy="201" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
               <text x="508" y="205" fill="#7dd3fc" font-size="11" font-weight="bold" font-family="monospace">LSL 25% (MÍN.)</text>
 
-              <!-- Mostrador Digital no Tanque -->
               <rect x="312" y="128" width="108" height="46" rx="8" fill="rgba(6,11,22,0.86)" stroke="#38bdf8" stroke-width="1.5"/>
               <text id="c2-svg-level" x="366" y="158" fill="#ffffff" font-size="21" font-weight="bold" font-family="monospace" text-anchor="middle">18%</text>
 
-              <!-- Válvula Solenoide XV1 -->
               <g transform="translate(585, 232)">
                 <rect x="-16" y="-38" width="32" height="20" rx="4" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/>
                 <line x1="0" y1="-18" x2="0" y2="0" stroke="#94a3b8" stroke-width="3"/>
                 <polygon id="c2-valve-body" points="-18,-12 0,0 -18,12 18,-12 0,0 18,12" fill="#ef4444" stroke="#ffffff" stroke-width="1.4"/>
               </g>
-              <text id="c2-valve-lbl" x="585" y="257" fill="#fca5a5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">XV1: FECHADA</text>
+              <text id="c2-valve-lbl" x="585" y="257" fill="#fca5a5" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">XV1 (${valveAddr})</text>
             </svg>
           </div>
 
@@ -404,7 +278,7 @@
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
                     <span class="quest-title">Encher até o corte automático (85%)</span>
-                    <span class="quest-sub">Opere a bomba entre 40 e 50 Hz até atingir LSH</span>
+                    <span class="quest-sub">Opere entre 40 e 50 Hz até atingir LSH</span>
                   </div>
                 </div>
 
@@ -420,14 +294,14 @@
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
                     <span class="quest-title">Acionar Válvula XV1 ou Emergência</span>
-                    <span class="quest-sub">Envie líquido para a fábrica (nível &gt; 25%) ou E-Stop</span>
+                    <span class="quest-sub">Envie líquido para a linha (&gt;25%) ou E-Stop</span>
                   </div>
                 </div>
               </div>
             </div>
 
             <button id="c2-btn-finish" class="btn-cta" style="width:100%;justify-content:center;padding:15px" disabled>
-              🏆 Concluir Capítulo 2 (+120 XP) →
+              🎁 Concluir Visita &amp; Receber Diploma (+120 XP) →
             </button>
           </div>
         </div>
@@ -466,7 +340,17 @@
       document.getElementById("c2-goal-1").classList.toggle("done", st.goalFilledHigh);
       document.getElementById("c2-goal-2").classList.toggle("done", st.goalBandHandled);
       document.getElementById("c2-goal-3").classList.toggle("done", st.goalValveOrEstop);
+      const wasDis = elBtnFinish.disabled;
       elBtnFinish.disabled = doneCount < 3;
+      elBtnFinish.classList.toggle("btn-pulse-guide", doneCount === 3);
+      if (wasDis && doneCount === 3) {
+        ctx.setDialogue({
+          speaker: "samuel",
+          mood: "vibrando",
+          role: "Professor de Automação",
+          text: "Processo 100% aprovado na HidraQuímica! Clique no botão pulsante para receber seu prêmio!"
+        });
+      }
     }
 
     function updateUI() {
@@ -487,7 +371,7 @@
       elLedLsh.setAttribute("fill", lsh ? "#f59e0b" : "#334155");
 
       elValveBody.setAttribute("fill", st.valveOpen ? "#10b981" : "#ef4444");
-      elValveLbl.textContent = st.valveOpen ? "XV1: ABERTA" : "XV1: FECHADA";
+      elValveLbl.textContent = st.valveOpen ? `XV1: ABERTA` : `XV1 (${valveAddr})`;
       elValveLbl.setAttribute("fill", st.valveOpen ? "#6ee7b7" : "#fca5a5");
 
       const m01 = st.pumpRunning && !safe;
@@ -508,7 +392,7 @@
         elBtnEstop.textContent = "↻ Rearmar";
         elBtnEstop.classList.add("active-estop");
         elAlert.className = "hmi-alert-banner crit";
-        elAlert.innerHTML = `<span>🛑 <strong>EMERGÊNCIA ATUADA!</strong> Bomba desligada e válvula XV1 fechada imediatamente.</span>`;
+        elAlert.innerHTML = `<span>🛑 <strong>EMERGÊNCIA ATUADA!</strong> Bomba desligada e válvula XV1 fechada.</span>`;
       } else if (st.faultTrip) {
         elBadge.className = "plc-badge fault";
         elBadge.textContent = "DESARME PRESSÃO";
@@ -516,16 +400,13 @@
         elBtnEstop.classList.remove("active-estop");
         elAlert.className = "hmi-alert-banner crit";
         elAlert.innerHTML = `
-          <span>⚠️ <strong>PROTEÇÃO DA BOMBA ATUOU:</strong> Ajuste a frequência para <strong>40–50 Hz</strong> e clique em Rearmar.</span>
+          <span>⚠️ <strong>PROTEÇÃO DA BOMBA ATUOU:</strong> Volte para <strong>40–50 Hz</strong> e clique em Rearmar.</span>
           <button id="c2-reset-trip" class="btn-primary btn-sm">Rearmar Bomba</button>`;
         const btnR = document.getElementById("c2-reset-trip");
         if (btnR) {
           btnR.onclick = () => {
             if (!isSafe(st.freq)) {
-              ctx.showModal({
-                tag: "AJUSTE O SETPOINT",
-                html: "<h3>Frequência fora de 40–50 Hz!</h3><p>Volte o controle para a faixa nominal antes de rearmar a motobomba.</p>"
-              });
+              ctx.showModal({ tag: "AJUSTE O SETPOINT", html: "<h3>Frequência fora de 40–50 Hz!</h3><p>Volte para a zona verde antes de rearmar a motobomba.</p>" });
               return;
             }
             st.faultTrip = false;
@@ -539,8 +420,6 @@
       } else if (st.pumpRunning && !safe) {
         elBadge.className = "plc-badge warn";
         elBadge.textContent = "ALERTA PRESSÃO";
-        elBtnEstop.textContent = "🛑 Emergência";
-        elBtnEstop.classList.remove("active-estop");
         const rem = Math.max(0, 4.5 - st.outBandSec).toFixed(1);
         elAlert.className = "hmi-alert-banner warn";
         elAlert.innerHTML = `<span>⚠️ <strong>PRESSÃO FORA DE FAIXA (${st.freq} Hz):</strong> Corrija para 40–50 Hz! Desarme em <strong>${rem}s</strong>.</span>`;
@@ -558,9 +437,8 @@
       if (f === st.freq) return;
       st.freq = f;
       const safe = isSafe(st.freq);
-      if (st.pumpRunning && !safe) {
-        st.wasOutBand = true;
-      } else if (safe && st.wasOutBand) {
+      if (st.pumpRunning && !safe) st.wasOutBand = true;
+      else if (safe && st.wasOutBand) {
         st.wasOutBand = false;
         st.outBandSec = 0;
         st.goalBandHandled = true;
@@ -574,9 +452,9 @@
       if (st.level >= 85) {
         ctx.setDialogue({
           speaker: "samuel",
+          mood: "decepcionado",
           role: "Professor de Automação",
-          text: "O tanque já bateu em 85% (LSH) e o seu CLP bloqueou o transbordo! Abra a Válvula XV1 para consumir um pouco de água antes de religar a bomba.",
-          autoHideMs: 6500
+          text: "Tanque em 85% (LSH)! Seu CLP bloqueou o transbordo — abra a Válvula XV1 primeiro."
         });
         return;
       }
@@ -603,9 +481,9 @@
       if (!st.valveOpen && st.level < 25) {
         ctx.setDialogue({
           speaker: "samuel",
+          mood: "decepcionado",
           role: "Professor de Automação",
-          text: "Intertravamento atuou! Como o nível está abaixo de 25% (LSL), o CLP impediu abrir a válvula XV1 para não mandar ar para a tubulação. Encha o tanque primeiro!",
-          autoHideMs: 6500
+          text: "Intertravamento atuou! Nível abaixo de 25% (LSL) impede abrir XV1 para não entrar ar na linha."
         });
         return;
       }
@@ -622,9 +500,7 @@
         st.valveOpen = false;
         st.outBandSec = 0;
         st.goalValveOrEstop = true;
-      } else {
-        st.estop = false;
-      }
+      } else st.estop = false;
       updateGoals();
       updateUI();
     };
@@ -638,15 +514,12 @@
         setFreq: (hz) => setFreq(hz),
         isEstop: () => st.estop,
         toggleEstop: () => elBtnEstop.onclick(),
-        getStatus: () => ({ chapter: 2, running: st.pumpRunning, freq: st.freq, estop: st.estop, fault: st.faultTrip })
+        getStatus: () => ({ chapter: 3, running: st.pumpRunning, freq: st.freq, estop: st.estop, fault: st.faultTrip })
       });
     }
 
     elBtnFinish.onclick = () => {
-      ctx.complete(
-        120,
-        "<h3>🏆 Capítulo 2 Dominado!</h3><p>Tanque TQ-02 estabilizado sem transbordo e sem giro a seco! O desafio final — <strong>Capítulo 3 (Partida e Reversão Trifásica)</strong> — está liberado!</p>"
-      );
+      ctx.complete(120, "<h3>🏆 Visita 3 Concluída!</h3>");
     };
 
     let rafId = null;
@@ -664,19 +537,22 @@
         elPipeIn.setAttribute("stroke", "#38bdf8");
         elPipeIn.setAttribute("stroke-dashoffset", st.flowOffset.toFixed(1));
 
-        const fillRate = (st.freq / 45) * 15.0;
-        st.level = Math.min(96, st.level + fillRate * dt);
+        st.level = Math.min(96, st.level + (st.freq / 45) * 15.0 * dt);
 
         if (!isSafe(st.freq)) {
           st.outBandSec += dt;
           if (st.outBandSec >= 4.5) {
             st.pumpRunning = false;
             st.faultTrip = true;
+            ctx.setDialogue({
+              speaker: "samuel",
+              mood: "decepcionado",
+              role: "Professor de Automação",
+              text: "Trip hidráulico por operar fora de 40–50 Hz! Corrija a frequência e rearme a bomba."
+            });
             updateUI();
           }
-        } else {
-          st.outBandSec = Math.max(0, st.outBandSec - dt * 2);
-        }
+        } else st.outBandSec = Math.max(0, st.outBandSec - dt * 2);
 
         if (st.level >= 85) {
           st.level = 85.2;
@@ -702,8 +578,7 @@
       }
 
       const h = Math.max(3, (st.level / 100) * 188);
-      const y = 248 - h;
-      elWater.setAttribute("y", y.toFixed(1));
+      elWater.setAttribute("y", (248 - h).toFixed(1));
       elWater.setAttribute("height", h.toFixed(1));
       elSvgLvl.textContent = `${Math.round(st.level)}%`;
 
@@ -727,28 +602,29 @@
   }
 
   /* =========================================================================
-     REGISTRO DO CENÁRIO 2
+     REGISTRO DO CAPÍTULO 3 — EMPRESA 3: HIDRAQUÍMICA (PROCESSO COMPLETO)
      ========================================================================= */
   Lab.Scenarios.register({
     id: "tank",
-    chapter: 2,
-    title: "Bombeamento e Nível de Tanque",
-    subtitle: "Sensores LSL/LSH • Motobomba • Válvula XV1",
-    summary: "Controle o enchimento do tanque industrial sem transbordar e sem operar a bomba a seco.",
-    tags: ["Histerese LSL/LSH", "Motobomba", "Válvula XV1", "NR-12"],
+    chapter: 3,
+    company: "HidraQuímica Industrial",
+    title: "Bombeamento e Tanque TQ-02",
+    subtitle: "Fundamento 3: Processo Completo (Selo + Intertravamento + Comparador)",
+    summary: "Empresa 3 — HidraQuímica Industrial. Una todos os conceitos para automatizar o Tanque TQ-02 sem transbordo.",
+    tags: ["3D Tanque TQ-02", "Histerese LSL/LSH", "Comparador Hz", "TIA Portal"],
     scene: "assets/scenes/cap2-tanque.jpg",
     character: "assets/characters/samuel-apresentando.png",
-    speech: "O tanque TQ-02 transbordou duas vezes essa semana. Vamos implementar controle de nível com histerese!",
-    lead: "Alinhe a sucção no quadro NR-12, programe a histerese passo a passo e opere o tanque TQ-02.",
+    speech: "Chegamos à HidraQuímica! Vamos combinar Selo, Intertravamento e Comparador de frequência no tanque TQ-02!",
+    lead: "Alinhe a sucção no tanque 3D, programe as 3 Networks no TIA Portal e opere a planta.",
     briefing: {
       speaker: "samuel",
       role: "Professor de Automação",
-      text: "Vamos proteger a motobomba P1 e automatizar o nível entre 25% e 85%."
+      text: "Vamos integrar todo o conhecimento no Tanque TQ-02!"
     },
     missions: [
-      { id: "m1", title: "Quadro NR-12", subtitle: "Cogumelo, sucção V_SUC, chave geral e relé", etapa: 4, mount: mountMission1 },
-      { id: "m2", title: "Programação CLP", subtitle: "3 passos lógicos de histerese", etapa: 4, mount: mountMission2 },
-      { id: "m3", title: "Operação na Fábrica", subtitle: "Supervisório do tanque TQ-02", etapa: 4, mount: mountMission3 }
+      { id: "m1", title: "3D & Skid NR-12", subtitle: "Tanque 3D, sucção V_SUC e relé", mount: mountMission1 },
+      { id: "m2", title: "IDE CLP (Processo)", subtitle: "Histerese, XV1 e faixa 40–50 Hz", mount: mountMission2 },
+      { id: "m3", title: "Operação na Fábrica", subtitle: "Tanque TQ-02 ao vivo", mount: mountMission3 }
     ]
   });
 })(window);

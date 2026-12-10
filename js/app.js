@@ -26,9 +26,9 @@
     const sc = Lab.Scenarios.get(s.activeScenarioId);
     $("topbar-context").textContent =
       s.currentScreen === "chapters"
-        ? "Escolha de Capítulo"
+        ? "Visita Técnica Virtual"
         : s.currentScreen === "scenario" && sc
-        ? `Capítulo ${sc.chapter} • ${sc.title}`
+        ? `Empresa ${sc.chapter} • ${sc.company || sc.title}`
         : "";
   }
 
@@ -52,6 +52,9 @@
     if (Lab.Sprites && Lab.Sprites.clearCornerCoach) {
       Lab.Sprites.clearCornerCoach();
     }
+    if (Lab.Tour && Lab.Tour.stop) {
+      Lab.Tour.stop();
+    }
     while (activeCleanups.length) {
       const fn = activeCleanups.pop();
       try {
@@ -62,7 +65,7 @@
 
   const sceneBg = (src) => `<div class="stage-bg" style="background-image:url('${src}')"></div>`;
 
-  /* ---------- 1. TELA INICIAL (HOME + NOME DO ALUNO + ANIMAÇÃO DE SAÍDA) ---------- */
+  /* ---------- 1. TELA INICIAL (VISITA TÉCNICA VIRTUAL + NOME COMPLETO) ---------- */
   function renderHome() {
     setFullBleed(true);
     const s = Lab.State.get();
@@ -75,9 +78,11 @@
         ${sceneBg("assets/scenes/cap1-esteira.jpg")}
         <div class="stage-inner">
           <div class="home-copy">
-            <div class="brand stagger-1">⚙ <div>SENAI &amp; Informática<small>Trilhas de Futuro • Laboratório Integrado</small></div></div>
+            <div class="brand stagger-1">⚙ <div>SENAI &amp; Informática<small>Trilhas de Futuro • Visita Técnica Virtual</small></div></div>
             <h1 class="display-title stagger-2">Lab Virtual<em>IIoT / CLP</em></h1>
-            <p class="lead stagger-3">Treine, pratique e evolua em um ambiente virtual gamificado de Automação Industrial.</p>
+            <p class="lead stagger-3">
+              Hoje faremos uma <strong>Visita Técnica Virtual</strong> por 3 empresas reais de Automação Industrial — evoluindo da Lógica de Selo ao Processo Completo.
+            </p>
 
             <div class="player-name-box stagger-4">
               <label for="inp-player-name" class="player-name-label">Digite seu nome completo (sairá no seu certificado):</label>
@@ -96,7 +101,7 @@
             </div>
 
             <div class="home-actions stagger-5">
-              <button id="btn-play" class="btn-cta">▶ ${hasProgress ? "Continuar Jornada" : "Começar Jornada"}</button>
+              <button id="btn-play" class="btn-cta btn-pulse-guide">▶ ${hasProgress ? "Continuar Visita" : "Iniciar Visita Técnica"}</button>
               ${hasSession ? '<button id="btn-reset" class="btn-ghost">Novo aluno / Reiniciar</button>' : ""}
               <button type="button" class="btn-ghost btn-sm" data-open-hw title="Conectar ESP32 / Wokwi (opcional)">🔌 Hardware</button>
             </div>
@@ -107,10 +112,10 @@
 
         <div class="duo actor-enter" aria-label="Professores do Laboratório">
           <div class="duo-member">
-            <img src="assets/characters/samuel-apresentando.png" alt="Prof. Samuel" />
+            <img id="home-samuel-img" src="${Lab.Sprites.getImageSrc("samuel", "apresentando")}" alt="Prof. Samuel" />
           </div>
           <div id="home-matheus-actor" class="duo-member spin-target">
-            <img src="assets/characters/matheus-apresentando.png" alt="Prof. Matheus" />
+            <img id="home-matheus-img" src="${Lab.Sprites.getImageSrc("matheus", "apresentando")}" alt="Prof. Matheus" />
           </div>
         </div>
         <div class="duo-names stagger-5">
@@ -148,19 +153,23 @@
       const first = Lab.State.firstName();
       const stageEl = $("home-stage-el");
       const bubble = $("home-launch-bubble");
+      const matImg = $("home-matheus-img");
+      const samImg = $("home-samuel-img");
+      if (matImg) matImg.src = Lab.Sprites.getImageSrc("matheus", "vibrando");
+      if (samImg) samImg.src = Lab.Sprites.getImageSrc("samuel", "vibrando");
       stageEl.classList.add("launching");
 
       if (bubble) {
         bubble.innerHTML = `
           <span class="speech-author">Prof. Matheus • Professor de Informática</span>
-          Bora começar, <strong>${first}</strong>! Preparando os sistemas do laboratório...
+          Tudo pronto, <strong>${first}</strong>! Embarcando na nossa Visita Técnica Virtual pelas 3 empresas!
         `;
         bubble.classList.remove("hidden");
       }
 
       const t = setTimeout(() => {
         go("chapters");
-      }, 980);
+      }, 900);
       activeCleanups.push(() => clearTimeout(t));
     }
 
@@ -173,13 +182,14 @@
       $("btn-reset").onclick = () => {
         if (confirm("Reiniciar todo o progresso e voltar ao Capítulo 1?")) {
           Lab.State.resetProgress();
+          if (Lab.Tour) Lab.Tour.resetAll();
           render();
         }
       };
     }
   }
 
-  /* ---------- 2. MAPA DE CAPÍTULOS (APRESENTAÇÃO NARRADA PASSO A PASSO PELO PROF. MATHEUS) ---------- */
+  /* ---------- 2. MAPA DE EMPRESAS / CAPÍTULOS (NARRAÇÃO PASSO A PASSO) ---------- */
   function renderChapters() {
     setFullBleed(true);
     const s = Lab.State.get();
@@ -199,12 +209,12 @@
         <article id="ch-card-${sc.chapter}" class="ch-card ${cls} ${initAnim}" style="background-image:url('${sc.scene}')">
           <span class="ch-badge">${badge}</span>
           <div class="ch-num">Capítulo ${sc.chapter}</div>
-          <div class="ch-name">${sc.title}</div>
+          <div class="ch-name">${sc.company ? `${sc.company} — ` : ""}${sc.title}</div>
           <p class="ch-desc">${sc.summary}</p>
           ${
             unlocked
-              ? `<button class="btn-cta" style="justify-content:center;padding:12px;margin-top:6px" data-open="${sc.id}">▶ ${done ? "Rejogar" : "Iniciar"}</button>`
-              : `<div class="ch-lock">🔒 Complete o Capítulo ${prev ? prev.chapter : sc.chapter - 1} para desbloquear</div>`
+              ? `<button class="btn-cta ${idx + 1 === s.unlockedChapter && !done ? "btn-pulse-guide" : ""}" style="justify-content:center;padding:12px;margin-top:6px" data-open="${sc.id}">▶ ${done ? "Rejogar" : "Visitar Empresa"}</button>`
+              : `<div class="ch-lock">🔒 Complete o Capítulo ${prev ? prev.chapter : sc.chapter - 1} para visitar</div>`
           }
         </article>`;
       })
@@ -212,10 +222,10 @@
 
     const defaultSpeech =
       s.completedChapters.length >= all.length
-        ? `Parabéns, <strong>${fname}</strong>! Você dominou os 3 sistemas industriais do nosso laboratório!`
+        ? `Parabéns, <strong>${fname}</strong>! Você concluiu a visita técnica nas 3 empresas com excelência!`
         : s.unlockedChapter > 1
-        ? `Muito bem, <strong>${fname}</strong>! O <strong>Capítulo ${s.unlockedChapter}</strong> já está desbloqueado para você avançar.`
-        : `Escolha o <strong>Capítulo 1 (Esteira Transportadora)</strong> para começar sua prática, <strong>${fname}</strong>!`;
+        ? `Muito bem, <strong>${fname}</strong>! A empresa do <strong>Capítulo ${s.unlockedChapter}</strong> já liberou nossa entrada.`
+        : `Nossa 1ª visita técnica é na <strong>LogiTech Minas (Capítulo 1)</strong>, <strong>${fname}</strong>! Clique para entrar na planta.`;
 
     container().innerHTML = `
       <section class="stage chapters-stage">
@@ -223,24 +233,24 @@
           <div class="chapters-layout">
             <div class="chapters-main">
               <div>
-                <h2 id="ch-title-el" class="page-title ${playIntro ? "narrate-hidden" : "stagger-1"}">Escolha seu <span>capítulo</span></h2>
-                <p id="ch-sub-el" class="lead ${playIntro ? "narrate-hidden" : "stagger-2"}" style="margin:8px 0 0;max-width:580px">
-                  Siga a sequência de desafios práticos de automação, segurança NR-12 e controle CLP.
+                <h2 id="ch-title-el" class="page-title ${playIntro ? "narrate-hidden" : "stagger-1"}">Roteiro da <span>Visita Técnica</span></h2>
+                <p id="ch-sub-el" class="lead ${playIntro ? "narrate-hidden" : "stagger-2"}" style="margin:8px 0 0;max-width:600px">
+                  Evolua passo a passo: 1) Lógica de Selo → 2) Intertravamento Cruzado → 3) Processo Completo.
                 </p>
               </div>
               ${
                 s.completedChapters.length >= all.length
                   ? `<div class="mastery-banner stagger-2">
-                       <span>🏆 <strong>Jornada Completa, ${fname}!</strong> Você concluiu os 3 capítulos industriais com <strong>${s.xp} XP</strong>.</span>
-                       <button type="button" id="btn-emit-cert" class="btn-gold">🎓 Emitir Certificado</button>
+                       <span>🏆 <strong>Visita Técnica Concluída, ${fname}!</strong> Os 3 desafios foram aprovados com <strong>${s.xp} XP</strong>.</span>
+                       <button type="button" id="btn-emit-cert" class="btn-gold btn-pulse-guide">🎁 Abrir Premiação &amp; Certificado</button>
                      </div>`
                   : ""
               }
               <div class="chapters-grid">${cards}</div>
               <div id="ch-footer-el" class="${playIntro ? "narrate-hidden" : "stagger-4"}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
                 <button id="btn-back-home" class="btn-ghost">← Voltar ao Início</button>
-                ${!playIntro ? '<button id="btn-replay-intro" class="btn-ghost">▶ Rever apresentação</button>' : ""}
-                ${Lab.State.isDemo() && s.completedChapters.length < all.length ? '<button type="button" id="btn-emit-cert" class="btn-gold btn-sm">🎓 Prévia Certificado</button>' : ""}
+                ${!playIntro ? '<button id="btn-replay-intro" class="btn-ghost">▶ Rever roteiro</button>' : ""}
+                ${Lab.State.isDemo() && s.completedChapters.length < all.length ? '<button type="button" id="btn-emit-cert" class="btn-gold btn-sm">🎁 Prévia Premiação</button>' : ""}
               </div>
             </div>
 
@@ -250,10 +260,10 @@
                 <div id="matheus-ch-text">${playIntro ? "" : defaultSpeech}</div>
                 <div id="matheus-ch-controls" class="narrate-controls ${playIntro ? "" : "hidden"}">
                   <button type="button" id="btn-narrate-skip" class="btn-narrate-skip">Pular intro »</button>
-                  <button type="button" id="btn-narrate-next" class="btn-narrate-mini">Próximo ›</button>
+                  <button type="button" id="btn-narrate-next" class="btn-narrate-mini btn-pulse-guide">Próximo ›</button>
                 </div>
               </div>
-              <img src="assets/characters/matheus-apresentando.png" alt="Prof. Matheus orientando os capítulos" />
+              <img id="matheus-ch-img" src="${Lab.Sprites.getImageSrc("matheus", s.completedChapters.length >= all.length ? "vibrando" : "apresentando")}" alt="Prof. Matheus orientando os capítulos" />
             </aside>
           </div>
         </div>
@@ -261,7 +271,10 @@
 
     $("btn-back-home").onclick = () => go("home");
     if ($("btn-emit-cert")) {
-      $("btn-emit-cert").onclick = () => Lab.Certificate && Lab.Certificate.open();
+      $("btn-emit-cert").onclick = () => {
+        if (Lab.Certificate && Lab.Certificate.openCeremony) Lab.Certificate.openCeremony();
+        else if (Lab.Certificate) Lab.Certificate.open();
+      };
     }
     if ($("btn-replay-intro")) {
       $("btn-replay-intro").onclick = () => {
@@ -282,7 +295,6 @@
         };
       });
 
-    // Roteiro animado passo a passo sincronizado com a fala do Prof. Matheus
     if (playIntro) {
       let stepIdx = 0;
       let stepTimer = null;
@@ -296,8 +308,10 @@
         if (spotlight) el.classList.add("narrate-spotlight");
       };
 
-      const setSpeech = (html) => {
+      const setSpeech = (html, mood = "apresentando") => {
         const tEl = $("matheus-ch-text");
+        const imgEl = $("matheus-ch-img");
+        if (imgEl) imgEl.src = Lab.Sprites.getImageSrc("matheus", mood);
         if (!tEl) return;
         tEl.classList.remove("speech-text-swap");
         void tEl.offsetWidth;
@@ -308,21 +322,21 @@
       const steps = [
         () => {
           reveal("ch-title-el");
-          setTimeout(() => reveal("ch-sub-el"), 280);
-          setSpeech(`Fala, <strong>${fname}</strong>! Primeiro, escolha o seu capítulo. Nosso desafio é dividido em <strong>3 etapas industriais</strong>!`);
+          setTimeout(() => reveal("ch-sub-el"), 260);
+          setSpeech(`Fala, <strong>${fname}</strong>! Hoje nossa aula é uma <strong>Visita Técnica Virtual</strong> por 3 empresas reais de automação.`, "apresentando");
         },
         () => {
           reveal("ch-card-1", true);
-          setSpeech(`O <strong>Capítulo 1</strong> é a <strong>Esteira Transportadora</strong>: sensores, inversor e seleção de peças. Ele já está liberado!`);
+          setSpeech(`<strong>1ª Parada — LogiTech Minas:</strong> vamos começar pelo básico essencial: <strong>Lógica de Selo</strong> na esteira de seleção!`, "apresentando");
         },
         () => {
           reveal("ch-card-2", true);
-          setSpeech(`O <strong>Capítulo 2</strong> é o <strong>Bombeamento e Nível de Tanque</strong>, que desbloqueia assim que você vencer a esteira.`);
+          setSpeech(`<strong>2ª Parada — MetalForça Motores:</strong> evoluímos para <strong>Intertravamento Cruzado</strong> na partida reversora 380V.`, "apresentando");
         },
         () => {
           reveal("ch-card-3", true);
           reveal("ch-footer-el");
-          setSpeech(`E o <strong>Capítulo 3</strong> fecha com <strong>Partida e Reversão de Motor Trifásico</strong>. Clique em <strong>Iniciar</strong> no Capítulo 1 quando estiver pronto!`);
+          setSpeech(`<strong>3ª Parada — HidraQuímica:</strong> fechamos com o processo completo do Tanque TQ-02. Clique em <strong>Visitar Empresa</strong> no Capítulo 1!`, "vibrando");
         }
       ];
 
@@ -332,7 +346,7 @@
         document.querySelectorAll(".ch-card.narrate-spotlight").forEach((c) => c.classList.remove("narrate-spotlight"));
         const ctrl = $("matheus-ch-controls");
         if (ctrl) ctrl.classList.add("hidden");
-        setSpeech(defaultSpeech);
+        setSpeech(defaultSpeech, "apresentando");
         s.introSeen = true;
         Lab.State.save();
       }
@@ -350,7 +364,7 @@
         stepIdx++;
         stepTimer = setTimeout(() => {
           if (stepIdx <= steps.length) runStep();
-        }, 3400);
+        }, 3600);
       }
 
       $("btn-narrate-next").onclick = () => {
@@ -373,13 +387,14 @@
       .join("");
   }
 
-  function missionPills(sc, active) {
+  function missionPills(sc, active, isDemo) {
     return sc.missions
       .map((m, i) => {
         const n = i + 1;
         const cls = n < active ? "done" : n === active ? "active" : "";
+        const demoAttr = isDemo ? `data-jump-mission="${n}" style="cursor:pointer" title="Modo Demo: pular para Missão ${n}"` : "";
         return `
-          <div class="m-pill ${cls}">
+          <div class="m-pill ${cls}" ${demoAttr}>
             <span class="num">${n < active ? "✓" : n}</span>
             <span>Missão ${n}: ${m.title}</span>
           </div>`;
@@ -387,7 +402,7 @@
       .join("");
   }
 
-  /* ---------- 3. APRESENTAÇÃO DO CAPÍTULO & ÁREA DE MISSÃO COM PROFESSOR RECOLHÍVEL NO CANTO ---------- */
+  /* ---------- 3. APRESENTAÇÃO DA EMPRESA & ÁREA PRÁTICA COM CORNER COACH + TOUR ---------- */
   function renderScenario() {
     const s = Lab.State.get();
     const sc = Lab.Scenarios.get(s.activeScenarioId);
@@ -395,12 +410,14 @@
     const mission = sc.missions[s.activeMission - 1];
     const total = Lab.Scenarios.all().length;
     const fname = Lab.State.firstName();
+    const isDemo = Lab.State.isDemo();
 
-    // 1) Capa animada do capítulo
+    // 1) Capa animada da Empresa Visitada
     if (!inMission) {
       setFullBleed(true);
       const resume = s.activeMission > 1;
       const isMatheus = sc.briefing && sc.briefing.speaker === "matheus";
+      const speakerKey = isMatheus ? "matheus" : "samuel";
       const speakerName = isMatheus ? "Prof. Matheus" : "Prof. Samuel";
       const speakerRole = (sc.briefing && sc.briefing.role) || (isMatheus ? "Professor de Informática" : "Professor de Automação");
       const personalSpeech = fname ? `<strong>${fname}</strong>, ${sc.speech.charAt(0).toLowerCase() + sc.speech.slice(1)}` : sc.speech;
@@ -410,10 +427,10 @@
           ${sceneBg(sc.scene)}
           <div class="stage-inner">
             <div class="mission-intro">
-              <span class="eyebrow stagger-1">Capítulo ${sc.chapter} de ${total}</span>
+              <span class="eyebrow stagger-1">Visita ${sc.chapter} de ${total} • ${sc.company || "Planta Industrial"}</span>
               <h2 class="display-title stagger-2">${sc.title}</h2>
               <p class="lead stagger-3">${sc.lead}</p>
-              <button id="btn-start" class="btn-cta stagger-4">▶ ${resume ? "Continuar Missão " + s.activeMission : "Iniciar Missão"}</button>
+              <button id="btn-start" class="btn-cta btn-pulse-guide stagger-4">▶ ${resume ? "Continuar Missão " + s.activeMission : "Entrar na Planta"}</button>
               <div class="mission-steps stagger-5" aria-label="Progresso das missões">${missionDots(sc, s.activeMission)}</div>
             </div>
           </div>
@@ -422,7 +439,7 @@
               <span class="speech-author">${speakerName} • ${speakerRole}</span>
               ${personalSpeech}
             </div>
-            <img src="${sc.character}" alt="${speakerName}" />
+            <img src="${Lab.Sprites.getImageSrc(speakerKey, "apresentando")}" alt="${speakerName}" />
           </div>
         </section>`;
       $("btn-start").onclick = () => {
@@ -432,19 +449,13 @@
       return;
     }
 
-    // 2) Área prática da missão: fundo de fábrica + professor no canto que aparece falando e recolhe!
+    // 2) Área prática da missão
     setFullBleed(true);
     const body =
       typeof mission.mount === "function"
         ? '<div id="mission-slot" class="stagger-2"></div>'
         : `<div class="lab-board stagger-2">
-             <div class="board-header">
-               <div>
-                 <div class="board-title">Missão ${s.activeMission} — ${mission.title}</div>
-                 <div class="board-sub">${mission.subtitle}</div>
-               </div>
-             </div>
-             <p style="color:var(--text-300);font-size:.92rem">Missão em construção.</p>
+             <div class="board-header"><div><div class="board-title">Missão ${s.activeMission} — ${mission.title}</div></div></div>
            </div>`;
 
     container().innerHTML = `
@@ -453,8 +464,14 @@
         <div class="mission-backdrop-veil"></div>
         <div class="mission-workspace">
           <div class="mission-top-nav stagger-1">
-            <div class="mission-pills">${missionPills(sc, s.activeMission)}</div>
-            <button id="btn-intro-view" class="btn-ghost btn-sm">← Ver Cenário</button>
+            <div class="mission-pills">
+              ${missionPills(sc, s.activeMission, isDemo)}
+              ${isDemo ? '<span class="badge bg-info text-dark" style="font-size:.72rem">DEMO: clique p/ pular missão</span>' : ""}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="btn-replay-tour" class="btn-ghost btn-sm hidden">❓ Guia da Tela</button>
+              <button id="btn-intro-view" class="btn-ghost btn-sm">← Ver Empresa</button>
+            </div>
           </div>
           ${body}
         </div>
@@ -466,19 +483,52 @@
       render();
     };
 
-    const setDialogue = ({ speaker, role, text, autoHideMs = 9000 }) => {
+    if (isDemo) {
+      container()
+        .querySelectorAll("[data-jump-mission]")
+        .forEach((pill) => {
+          pill.onclick = () => {
+            s.activeMission = Number(pill.dataset.jumpMission);
+            Lab.State.save();
+            render();
+          };
+        });
+    }
+
+    const setDialogue = ({ speaker, mood = "apresentando", role, text, autoHideMs = 9000 }) => {
       const greetingPrefix =
         fname && text && !String(text).includes(fname) ? `<strong>${fname}</strong>, ${text.charAt(0).toLowerCase() + text.slice(1)}` : text;
       Lab.Sprites.mountCornerCoach($("corner-coach-host"), {
         speaker,
+        mood,
         roleLabel: role,
         text: greetingPrefix,
         autoHideMs
       });
     };
 
+    let currentTourSteps = null;
+    let currentTourId = null;
+
+    const registerTour = (tourId, steps) => {
+      currentTourId = tourId;
+      currentTourSteps = steps;
+      const btnGuide = $("btn-replay-tour");
+      if (btnGuide && steps && steps.length) {
+        btnGuide.classList.remove("hidden");
+        btnGuide.onclick = () => {
+          if (Lab.Tour) Lab.Tour.start(currentTourId, currentTourSteps, { force: true });
+        };
+      }
+      if (Lab.Tour && steps && steps.length) {
+        const t = setTimeout(() => Lab.Tour.start(tourId, steps), 420);
+        activeCleanups.push(() => clearTimeout(t));
+      }
+    };
+
     if (typeof mission.mount === "function") {
       mission.mount($("mission-slot"), {
+        scenarioId: sc.id,
         complete: (xp, msg) => completeMission(sc, xp, msg),
         publish: Lab.IIoT.publish,
         subscribeIIoT: Lab.IIoT.subscribe,
@@ -486,13 +536,8 @@
         clearLogs: Lab.IIoT.clear,
         onCleanup: (fn) => activeCleanups.push(fn),
         showModal,
-        setDialogue
-      });
-    } else {
-      setDialogue({
-        speaker: sc.briefing.speaker,
-        role: sc.briefing.role,
-        text: sc.briefing.text
+        setDialogue,
+        registerTour
       });
     }
   }
@@ -518,21 +563,16 @@
       Lab.State.completeChapter(sc.chapter);
       inMission = false;
       const allDone = Lab.State.get().completedChapters.length >= Lab.Scenarios.all().length;
-      const certBtnHtml = allDone
-        ? `<div style="margin-top:16px"><button type="button" id="btn-modal-cert" class="btn-gold">🎓 Emitir Meu Certificado Agora</button></div>`
-        : "";
-      showModal({
-        tag: `CAPÍTULO ${sc.chapter} CONCLUÍDO${fname ? " • PARABÉNS, " + fname.toUpperCase() : ""}`,
-        kind: "success",
-        html: (feedbackHtml || `<h3>Capítulo ${sc.chapter} concluído!</h3><p>Você desbloqueou o próximo desafio da fábrica.</p>`) + certBtnHtml
-      });
-      go("chapters");
-      const btnModalCert = document.getElementById("btn-modal-cert");
-      if (btnModalCert) {
-        btnModalCert.onclick = () => {
-          closeModal();
-          if (Lab.Certificate) Lab.Certificate.open();
-        };
+      if (allDone && Lab.Certificate && Lab.Certificate.openCeremony) {
+        go("chapters");
+        Lab.Certificate.openCeremony();
+      } else {
+        showModal({
+          tag: `EMPRESA ${sc.chapter} CONCLUÍDA${fname ? " • PARABÉNS, " + fname.toUpperCase() : ""}`,
+          kind: "success",
+          html: feedbackHtml || `<h3>Capítulo ${sc.chapter} concluído!</h3><p>A próxima empresa já liberou sua visita técnica.</p>`
+        });
+        go("chapters");
       }
     }
   }

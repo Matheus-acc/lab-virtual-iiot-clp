@@ -2,13 +2,26 @@
   const Lab = (global.LabIIoT = global.LabIIoT || {});
 
   const CHAR_IMAGES = {
-    samuel: "assets/characters/samuel-apresentando.png",
-    matheus: "assets/characters/matheus-apresentando.png"
+    samuel: {
+      apresentando: "assets/characters/samuel-apresentando.png",
+      decepcionado: "assets/characters/samuel-decepcionado.png",
+      vibrando: "assets/characters/samuel-vibrando.png"
+    },
+    matheus: {
+      apresentando: "assets/characters/matheus-apresentando.png",
+      decepcionado: "assets/characters/matheus-decepcionado.png",
+      vibrando: "assets/characters/matheus-vibrando.png"
+    }
   };
 
-  function getCharacterImg(who, className = "") {
+  function getImageSrc(who, mood = "apresentando") {
+    const bank = CHAR_IMAGES[who === "samuel" ? "samuel" : "matheus"];
+    return bank[mood] || bank.apresentando;
+  }
+
+  function getCharacterImg(who, className = "", mood = "apresentando") {
     const isSamuel = who === "samuel";
-    const src = CHAR_IMAGES[isSamuel ? "samuel" : "matheus"];
+    const src = getImageSrc(who, mood);
     const alt = isSamuel ? "Prof. Samuel" : "Prof. Matheus";
     return `<img src="${src}" alt="${alt}" class="${className}" />`;
   }
@@ -23,15 +36,9 @@
     return String(text).replace(/\{nome\}/gi, first);
   }
 
-  /**
-   * Professor no canto da tela durante as missões (Corner Coach):
-   * - Aparece falando no canto inferior direito com o personagem ilustrado e balão conectado.
-   * - Some/recolhe automaticamente após leitura (ou ao clicar em "Ocultar") para não ocupar a tela!
-   * - Fica apenas um botão flutuante discreto no canto caso o aluno queira reabrir a dica.
-   */
   let coachTimer = null;
 
-  function mountCornerCoach(hostEl, { speaker = "samuel", roleLabel, text, autoHideMs = 8500 }) {
+  function mountCornerCoach(hostEl, { speaker = "samuel", mood = "apresentando", roleLabel, text, autoHideMs = 8500 }) {
     if (!hostEl) return;
     if (coachTimer) {
       clearTimeout(coachTimer);
@@ -42,11 +49,12 @@
     const name = isSamuel ? "Prof. Samuel" : "Prof. Matheus";
     const role = roleLabel || defaultRole(speaker);
     const cleanText = personalizeText(text);
+    const imgSrc = getImageSrc(speaker, mood);
 
     hostEl.innerHTML = `
-      <div id="corner-coach" class="corner-coach expanded ${isSamuel ? "samuel" : "matheus"}">
+      <div id="corner-coach" class="corner-coach expanded ${isSamuel ? "samuel" : "matheus"} mood-${mood}">
         <div class="coach-bubble-wrap">
-          <img src="${CHAR_IMAGES[isSamuel ? "samuel" : "matheus"]}" alt="${name}" class="coach-char-img" />
+          <img src="${imgSrc}" alt="${name} (${mood})" class="coach-char-img pose-enter" />
           <div class="speech-bubble coach-bubble">
             <div class="coach-bubble-head">
               <span class="speech-author">${name} • ${role}</span>
@@ -58,7 +66,7 @@
         </div>
 
         <button type="button" id="btn-coach-reopen" class="coach-minimized-pill" title="Ouvir orientação de ${name}">
-          <span class="coach-mini-avatar">${getCharacterImg(speaker)}</span>
+          <span class="coach-mini-avatar">${getCharacterImg(speaker, "", mood)}</span>
           <span>💬 Dica • ${name}</span>
         </button>
       </div>
@@ -111,8 +119,9 @@
   }
 
   Lab.Sprites = {
+    getImageSrc,
     getCharacterImg,
-    getProfessorSprite: (who) => getCharacterImg(who, "dialogue-portrait-img"),
+    getProfessorSprite: (who, mood) => getCharacterImg(who, "dialogue-portrait-img", mood),
     mountCornerCoach,
     clearCornerCoach
   };

@@ -1,0 +1,405 @@
+/* =========================================================================
+   ETAPA 4 — IDE PROFISSIONAL ESTILO TIA PORTAL (COM BOOTSTRAP 5 + 3D CLP)
+   ========================================================================= */
+
+.tia-shell {
+  background: #10192b;
+  border: 1.5px solid #354c73;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  color: #e2e8f0;
+}
+
+/* Barra superior estilo TIA Portal */
+.tia-topbar {
+  background: linear-gradient(180deg, #24334d 0%, #172236 100%);
+  border-bottom: 1px solid #3b5278;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tia-breadcrumb {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #bae6fd;
+  font-weight: 700;
+}
+
+.tia-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tia-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tia-btn:hover:not(:disabled) {
+  background: #2b3b55;
+  border-color: #38bdf8;
+}
+
+.tia-btn.compile { background: #1e3a8a; border-color: #60a5fa; }
+.tia-btn.download { background: #065f46; border-color: #34d399; }
+.tia-btn.upload { background: #475569; border-color: #94a3b8; }
+
+/* Barra de instruções favoritas fixadas no topo (como no print do TIA Portal) */
+.tia-favbar {
+  background: #192438;
+  border-bottom: 1px solid #2c3f5e;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tia-fav-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+.tia-instr-btn {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #3b5278;
+}
+
+.tia-instr-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: #172845;
+  color: #7dd3fc;
+}
+
+.tia-instr-btn.active-mode {
+  background: #0369a1;
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+/* Grid principal de 3 colunas: Project Tree | Workspace | Right Drawer */
+.tia-main-grid {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr) 265px;
+  min-height: 470px;
+}
+
+/* Esquerda: Project Tree */
+.tia-tree {
+  background: #0d1524;
+  border-right: 1px solid #2b3e5e;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tia-tree-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  padding: 4px 8px 8px;
+  border-bottom: 1px solid #1e2d47;
+  margin-bottom: 6px;
+}
+
+.tia-tree-group {
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  padding: 5px 8px;
+}
+
+.tia-tree-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #cbd5e1;
+  padding: 7px 10px 7px 18px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tia-tree-item:hover {
+  background: rgba(56, 189, 248, 0.1);
+  color: #fff;
+}
+
+.tia-tree-item.active {
+  background: rgba(37, 99, 235, 0.28);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #fff;
+}
+
+/* Centro: Canvas claro/técnico para programação e tabelas */
+.tia-center {
+  background: #0b1220;
+  padding: 16px;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Folha Ladder branca/limpa estilo TIA Portal para o OB1 */
+.tia-ladder-sheet {
+  background: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.tia-net-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.tia-net-header strong {
+  color: #0f172a;
+  font-size: 0.95rem;
+}
+
+.tia-net-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tia-net-tab {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.tia-net-tab.active {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #1e40af;
+}
+
+.tia-net-tab.ok {
+  border-color: #10b981;
+  box-shadow: inset 0 0 0 1px #10b981;
+}
+
+/* Trilho Ladder profissional sobre fundo claro */
+.tia-rung-canvas {
+  min-height: 150px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-left: 5px solid #0284c7;
+  border-right: 5px solid #475569;
+  border-radius: 8px;
+  padding: 18px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+
+.tia-rung-canvas.energized {
+  border-left-color: #10b981;
+  border-right-color: #10b981;
+  background: #f0fdf4;
+}
+
+.tia-wire {
+  height: 2.5px;
+  width: 18px;
+  background: #334155;
+  flex-shrink: 0;
+}
+
+.tia-rung-canvas.energized .tia-wire {
+  background: #10b981;
+}
+
+.tia-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-left: 3px solid #0284c7;
+  border-right: 3px solid #0284c7;
+  border-radius: 6px;
+  background: #f0f9ff;
+}
+
+.tia-branch-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0369a1;
+  text-transform: uppercase;
+}
+
+.tia-block {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  border: 1.5px solid #64748b;
+  border-radius: 7px;
+  padding: 6px 8px;
+  position: relative;
+}
+
+.tia-block.coil {
+  margin-left: auto;
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.tia-block-sym {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.tia-block-sel {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  color: #0f172a;
+  max-width: 175px;
+}
+
+.tia-block-del {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Direita: Drawer com CLP 3D, Instructions e Watch Table */
+.tia-right {
+  background: #0d1524;
+  border-left: 1px solid #2b3e5e;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tia-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.tia-drawer-tab {
+  padding: 5px 4px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  border-radius: 6px;
+  background: #162238;
+  color: #94a3b8;
+  border: 1px solid #283854;
+}
+
+.tia-drawer-tab.active {
+  background: #0284c7;
+  color: #fff;
+  border-color: #38bdf8;
+}
+
+/* Rodapé: Console Info / Diagnostics */
+.tia-diagnostics {
+  background: #070b14;
+  border-top: 1px solid #2b3e5e;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.tia-diag-list {
+  max-height: 110px;
+  overflow-y: auto;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tia-diag-item.ok { color: #6ee7b7; }
+.tia-diag-item.err { color: #fca5a5; }
+.tia-diag-item.info { color: #93c5fd; }
+
+/* Factory I/O Live Panel */
+.fio-bench {
+  background: #0d172a;
+  border: 1px solid #2e4469;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+@media (max-width: 1060px) {
+  .tia-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .tia-tree {
+    border-right: none;
+    border-bottom: 1px solid #2b3e5e;
+  }
+  .tia-right {
+    border-left: none;
+    border-top: 1px solid #2b3e5e;
+  }
+}

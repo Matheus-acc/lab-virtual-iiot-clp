@@ -129,16 +129,16 @@
         <!-- 3 Medalhas dos Capítulos Concluídos -->
         <g transform="translate(800, 690)">
           <rect x="-540" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="-372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">CAPÍTULO 1 ✓</text>
-          <text x="-372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle">Esteira Transportadora &amp; Sensor</text>
+          <text x="-372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">1 • LOGITECH MINAS ✓</text>
+          <text x="-372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Lógica de Selo • Esteira</text>
 
           <rect x="-168" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="0" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">CAPÍTULO 2 ✓</text>
-          <text x="0" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle">Bombeamento &amp; Histerese TQ-02</text>
+          <text x="0" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">2 • METALFORÇA ✓</text>
+          <text x="0" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Intertravamento • Motor 380V</text>
 
           <rect x="205" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">CAPÍTULO 3 ✓</text>
-          <text x="372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle">Partida &amp; Reversão Trifásica 380V</text>
+          <text x="372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">3 • HIDRAQUÍMICA ✓</text>
+          <text x="372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Processo Completo • Tanque TQ-02</text>
         </g>
 
         <!-- Data e Pontuação -->
@@ -202,7 +202,7 @@
     img.src = url;
   }
 
-  function openCertificateModal() {
+  function openCertificateModal(spinReveal = false) {
     const s = Lab.State.get();
     const playerName = s.playerName || "Estudante SENAI";
     const dateStr = new Date().toLocaleDateString("pt-BR");
@@ -220,7 +220,7 @@
           <h3>🎓 Certificado Oficial — Lab Virtual IIoT / CLP</h3>
           <button type="button" id="btn-cert-close" class="btn-icon" aria-label="Fechar">✕</button>
         </div>
-        <div id="cert-print-area" class="cert-stage">
+        <div id="cert-print-area" class="cert-stage ${spinReveal ? "spin-reveal" : ""}">
           ${svgMarkup}
         </div>
         <div class="cert-actions">
@@ -248,7 +248,87 @@
     };
   }
 
+  /**
+   * Cerimônia Gamificada de Encerramento:
+   * Passo 0: Samuel vibra e parabeniza o aluno.
+   * Passo 1: Matheus completa e entrega a caixa de presente.
+   * Passo 2: Caixa de presente pulsante -> clique revela o certificado girando!
+   */
+  function openCeremony() {
+    const s = Lab.State.get();
+    const fname = Lab.State.firstName() || "visitante";
+    const fullName = s.playerName || "Estudante SENAI";
+
+    const existing = document.getElementById("cert-overlay");
+    if (existing) existing.remove();
+
+    const wrap = document.createElement("div");
+    wrap.id = "cert-overlay";
+    wrap.className = "cert-overlay";
+    document.body.appendChild(wrap);
+
+    const samImg = Lab.Sprites ? Lab.Sprites.getImageSrc("samuel", "vibrando") : "assets/characters/samuel-vibrando.png";
+    const matImg = Lab.Sprites ? Lab.Sprites.getImageSrc("matheus", "vibrando") : "assets/characters/matheus-vibrando.png";
+
+    let phase = 0;
+
+    function renderPhase() {
+      if (phase === 0) {
+        wrap.innerHTML = `
+          <div class="cert-modal">
+            <div class="cert-modal-top">
+              <h3>🏆 Visita Técnica Virtual Concluída!</h3>
+              <button type="button" id="cer-close" class="btn-icon">✕</button>
+            </div>
+            <div class="ceremony-stage">
+              <div class="ceremony-duo">
+                <img src="${samImg}" alt="Prof. Samuel comemorando" />
+                <img src="${matImg}" alt="Prof. Matheus comemorando" />
+              </div>
+              <div class="ceremony-speech">
+                <span class="ceremony-speaker">Prof. Samuel • Professor de Automação</span>
+                Parabéns, <strong>${fullName}</strong>! Você passou pelas 3 empresas parceiras, destravou painéis NR-12 em 3D e botou cada linha para rodar com segurança!
+              </div>
+              <button type="button" id="cer-next" class="btn-cta btn-pulse-guide">Ouvir Prof. Matheus ›</button>
+            </div>
+          </div>`;
+        document.getElementById("cer-close").onclick = () => wrap.remove();
+        document.getElementById("cer-next").onclick = () => { phase = 1; renderPhase(); };
+      } else if (phase === 1) {
+        wrap.innerHTML = `
+          <div class="cert-modal">
+            <div class="cert-modal-top">
+              <h3>🏆 Visita Técnica Virtual Concluída!</h3>
+              <button type="button" id="cer-close" class="btn-icon">✕</button>
+            </div>
+            <div class="ceremony-stage">
+              <div class="ceremony-duo">
+                <img src="${samImg}" alt="Prof. Samuel comemorando" />
+                <img src="${matImg}" alt="Prof. Matheus comemorando" />
+              </div>
+              <div class="ceremony-speech">
+                <span class="ceremony-speaker" style="color:#38bdf8">Prof. Matheus • Professor de Informática</span>
+                E você ainda endereçou tags, programou Selo e Intertravamento no TIA Portal e testou em campo, <strong>${fname}</strong>! Preparamos um presente especial pelo seu desempenho (${s.xp} XP):
+              </div>
+              <button type="button" id="cer-open-gift" class="gift-box-btn">
+                <span class="gift-emoji">🎁</span>
+                <strong>Clique para abrir seu Certificado!</strong>
+              </button>
+            </div>
+          </div>`;
+        document.getElementById("cer-close").onclick = () => wrap.remove();
+        document.getElementById("cer-open-gift").onclick = () => {
+          wrap.remove();
+          openCertificateModal(true);
+        };
+      }
+    }
+
+    renderPhase();
+  }
+
   Lab.Certificate = {
-    open: openCertificateModal
+    open: () => openCertificateModal(false),
+    openCeremony
   };
 })(window);

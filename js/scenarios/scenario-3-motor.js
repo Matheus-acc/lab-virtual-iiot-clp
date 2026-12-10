@@ -2,15 +2,16 @@
   const Lab = global.LabIIoT;
 
   /* =========================================================================
-     CAPÍTULO 3 • MISSÃO 1 — QUADRO CCM TRIFÁSICO 380V & RELÉ TÉRMICO FT1
+     CAPÍTULO 2 (EMPRESA 2: METALFORÇA MOTORES) • MISSÃO 1 — 3D MOTOR + CCM
      ========================================================================= */
   function mountMission1(slot, ctx) {
     Lab.Engines.mountInteractivePanelNR12(slot, ctx, {
-      title: "Missão 1 — Gaveta CCM Trifásica 380V & NR-12",
-      panelCode: "QUADRO CCM-03 • MOTOR 380Vca",
-      topicPrefix: "senai/linha3",
+      modelType: "motor",
+      title: "Missão 1 — Ambientação 3D & CCM Trifásico (MetalForça Motores)",
+      panelCode: "CCM-03 • MOTOR 380Vca",
+      topicPrefix: "senai/linha2",
       introSpeech:
-        "Esta é a gaveta do Motor Trifásico M3! O curto da semana passada desarmou o relé térmico. Destrave o cogumelo B0, aperte o pino azul do Relé Térmico FT1, gire a seccionadora 380V Q1 para I e rearme o relé NR-12 até acender I0.0 no CLP!",
+        "2ª parada: MetalForça Motores! Gire o Motor Trifásico 3D acima. O curto anterior desarmou o Relé Térmico FT1: destrave B0, rearme FT1, feche a chave 380V Q1 e aperte o botão azul RST do relé!",
       fieldDevice: {
         type: "thermal",
         tag: "FT1 TÉRMICO",
@@ -18,224 +19,85 @@
         name: "Relé Térmico FT1",
         actionLabel: "Desarmado • Rearmar FT1",
         okLabel: "95-96 Fechado (CH2 OK)",
-        dropSpeech:
-          "Disparo térmico simulado em FT1! O contato auxiliar 95-96 abriu e cortou imediatamente o relé K_NR12 e o borne I0.0 do CLP para salvar o motor de queimar."
+        dropSpeech: "Disparo térmico simulado em FT1! O contato 95-96 abriu e cortou I0.0 para proteger o motor 380V."
       },
       q1Name: "Seccionadora 380V + 24V",
       q1BlockTitle: "Energização 380Vca Bloqueada (Q1)",
-      q1BlockFieldDetail:
-        "O <strong>Relé Térmico Bimetálico (FT1)</strong> ainda está em estado de TRIP! Rearme e inspecione FT1 antes de energizar a chave geral trifásica Q1.",
-      q1BlockB0Detail:
-        "O <strong>Botão Cogumelo (B0)</strong> da porta do CCM ainda está travado! Gire B0 antes de ligar Q1.",
+      q1BlockFieldDetail: "O <strong>Relé Térmico (FT1)</strong> ainda está em TRIP! Rearme FT1 no modelo 3D ou no quadro antes de ligar Q1.",
+      q1BlockB0Detail: "O <strong>Cogumelo (B0)</strong> do CCM ainda está travado! Destrave B0 antes de manobrar Q1.",
       completeModalHtml:
-        "<h3>CCM Trifásico Conectado ao CLP!</h3><p>Proteção térmica <code>FT1</code> íntegra e permissão <code>I0.0 = 1</code> confirmada no borne da CPU. Vamos programar o intertravamento anti-curto passo a passo!</p>"
+        "<h3>CCM MetalForça Liberado!</h3><p>Proteção térmica <code>FT1</code> íntegra e <code>I0.0 = 1</code> na CPU. Agora vamos ao TIA Portal programar o <strong>Intertravamento Cruzado K1 ⊗ K2</strong>!</p>"
     });
   }
 
   /* =========================================================================
-     CAPÍTULO 3 • MISSÃO 2 — PROGRAMAÇÃO CLP PASSO A PASSO (K1 ⊗ K2)
+     CAPÍTULO 2 • MISSÃO 2 — IDE TIA PORTAL (FOCO: INTERTRAVAMENTO CRUZADO)
      ========================================================================= */
   function mountMission2(slot, ctx) {
-    const TAGS = [
-      { v: "NONE", label: "-- Escolher Sinal --" },
-      { v: "I0.0", label: "I0.0 (NR-12 + Térmico OK)" },
-      { v: "I0.1", label: "I0.1 (Partida Horária)" },
-      { v: "I0.2", label: "I0.2 (Partida Reversa)" },
-      { v: "Q0.0", label: "Q0.0 (Contator K1 Hor.)" },
-      { v: "Q0.1", label: "Q0.1 (Contator K2 Rev.)" }
-    ];
+    function hasBranchPair(net, k1, op1, k2, op2) {
+      if (net.branch.length !== 2) return false;
+      const a = `${net.branch[0].tagKey}:${net.branch[0].op}`;
+      const b = `${net.branch[1].tagKey}:${net.branch[1].op}`;
+      return (a === `${k1}:${op1}` && b === `${k2}:${op2}`) || (a === `${k2}:${op2}` && b === `${k1}:${op1}`);
+    }
+    function hasSeries(net, key, op) {
+      return net.series.some((s) => s.kind === "contact" && s.tagKey === key && s.op === op);
+    }
 
-    const selTag = (id, cur) =>
-      `<select id="${id}">${TAGS.map((o) => `<option value="${o.v}" ${o.v === cur ? "selected" : ""}>${o.label}</option>`).join("")}</select>`;
-    const selType = (id, cur) =>
-      `<select id="${id}"><option value="NA" ${cur === "NA" ? "selected" : ""}>─┤ ├─ (NA)</option><option value="NF" ${cur === "NF" ? "selected" : ""}>─┤/├─ (NF)</option></select>`;
-
-    const state = {
-      n1SealTag: "NONE",
-      n1SealType: "NA",
-      n1LockTag: "NONE",
-      n1LockType: "NA",
-      n1SafeTag: "NONE",
-      n1SafeType: "NA",
-      n2SealTag: "NONE",
-      n2SealType: "NA",
-      n2LockTag: "NONE",
-      n2LockType: "NA",
-      n3Min: "30",
-      n3Op: "AND",
-      n3Max: "60"
-    };
-
-    Lab.Engines.mountStepByStepPLC(slot, ctx, {
-      title: "Missão 2 — Programação do CLP (Intertravamento Trifásico)",
-      plcCode: "CLP CCM-03 • OB1",
-      topicPrefix: "senai/linha3",
-      state,
-      ioList: [
-        { tag: "I0.0", desc: "NR-12 + Térmico FT1", alwaysOn: true },
-        { tag: "I0.1", desc: "Pulso Horário (FWD)" },
-        { tag: "I0.2", desc: "Pulso Reverso (REV)" },
-        { tag: "I0.3", desc: "Comando Parar (Stop)" },
-        { tag: "Q0.0", desc: "Contator K1 (Horário)" },
-        { tag: "Q0.1", desc: "Contator K2 (Reverso)" },
-        { tag: "M0.1", desc: "Alerta Sobrecarga Hz" }
+    Lab.TiaIDE.mount(slot, ctx, {
+      plcCode: "CLP METALFORÇA • OB1",
+      topicPrefix: "senai/linha2",
+      introSpeech:
+        "Fundamento nº 2: Intertravamento Cruzado! Vincule as tags das botoeiras e contatores K1 e K2 em 'PLC tags'. No Main [OB1], além do selo, garanta que o contato NF do contator oposto bloqueie o fechamento simultâneo!",
+      tags: [
+        { key: "nr12", kind: "I", name: "NR12_Termico_OK", hardwareNote: "Relé K_NR12 + contato 95-96 FT1", defaultSimOn: true },
+        { key: "fwd", kind: "I", name: "Botao_Horario", hardwareNote: "Botoeira sentido Horário (K1)" },
+        { key: "rev", kind: "I", name: "Botao_Reverso", hardwareNote: "Botoeira sentido Anti-horário (K2)" },
+        { key: "stop", kind: "I", name: "Botao_Parar", hardwareNote: "Botoeira de parada geral" },
+        { key: "k1", kind: "Q", name: "Contator_K1_Hor", hardwareNote: "Bobina do contator K1 (L1-L2-L3)" },
+        { key: "k2", kind: "Q", name: "Contator_K2_Rev", hardwareNote: "Bobina do contator K2 (inversão L1-L3)" }
       ],
-      completeModalHtml:
-        "<h3>Intertravamento K1 ⊗ K2 Ativo!</h3><p>Curto-circuito entre fases bloqueado por software! Vamos operar a reversão do Motor Trifásico M3 na fábrica!</p>",
-      steps: [
+      networks: [
         {
-          tabLabel: "Contator K1 (Horário)",
-          coilTag: "Q0.0",
-          highlightTags: ["I0.0", "I0.1", "Q0.0", "Q0.1"],
-          heading: "Partida Horária K1 com Intertravamento Contra K2",
-          goal: "Configure o selo de K1 (Q0.0 NA), exija Segurança OK (I0.0 NA) e bloqueie K1 caso o contator reverso K2 esteja ligado (Q0.1 NF).",
-          coachIntro:
-            "Passo 1: Para o Contator Horário K1 (Q0.0) nunca bater junto com K2, monte o selo Q0.0 (NA), a segurança I0.0 (NA) e o INTERTRAVAMENTO usando Q0.1 (Contator K2) em modo NF ─┤/├─!",
-          renderRung: (s) => `
-            <div class="branch-group">
-              <span class="branch-label">Horário + Selo K1</span>
-              <div class="contact-fixed">─┤ ├─ &nbsp;I0.1 (Horário)</div>
-              <div class="contact-slot">${selTag("m1-seal-tag", s.n1SealTag)} ${selType("m1-seal-type", s.n1SealType)}</div>
-            </div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("m1-lock-tag", s.n1LockTag)} ${selType("m1-lock-type", s.n1LockType)}</div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("m1-safe-tag", s.n1SafeTag)} ${selType("m1-safe-type", s.n1SafeType)}</div>
-            <span class="wire"></span>
-            <div class="contact-fixed">─┤/├─ &nbsp;I0.3</div>
-            <span class="wire"></span>
-            <div class="coil-node">( Q0.0 • Contator K1 )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["m1-seal-tag", "n1SealTag"],
-              ["m1-seal-type", "n1SealType"],
-              ["m1-lock-tag", "n1LockTag"],
-              ["m1-lock-type", "n1LockType"],
-              ["m1-safe-tag", "n1SafeTag"],
-              ["m1-safe-type", "n1SafeType"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            const sealOk = s.n1SealTag === "Q0.0" && s.n1SealType === "NA";
-            const a = `${s.n1LockTag}:${s.n1LockType}`;
-            const b = `${s.n1SafeTag}:${s.n1SafeType}`;
-            const hasK2Lock = a === "Q0.1:NF" || b === "Q0.1:NF";
-            const hasSafe = a === "I0.0:NA" || b === "I0.0:NA";
-            if (!sealOk) return { ok: false, msg: "Em paralelo com I0.1, coloque o contato de selo Q0.0 (Contator K1) em modo NA ─┤ ├─!" };
-            if (!hasK2Lock) return { ok: false, msg: "PERIGO DE CURTO L1-L3! Inclua Q0.1 (Contator K2) em contato NF ─┤/├─ em série para impedir que K1 ligue se K2 estiver fechado!" };
-            if (!hasSafe) return { ok: false, msg: "Adicione I0.0 (NR-12 + Térmico OK) em contato NA ─┤ ├─ em série para proteger o motor!" };
-            return { ok: true, msg: "Contator K1 protegido com selo, segurança I0.0 e bloqueio cruzado contra K2!" };
+          id: 1,
+          title: "Intertravamento Contator Horário K1",
+          hint: "Ramo paralelo: Botao_Horario (NA) + Contator_K1_Hor (NA). Série: Contator_K2_Rev (NF) + NR12_Termico_OK (NA) + Botao_Parar (NF) → Contator_K1_Hor.",
+          supportsBranch: true,
+          validate: (net) => {
+            if (!net.coil || net.coil.tagKey !== "k1") return { ok: false, msg: "A bobina desta Network deve ser 'Contator_K1_Hor'." };
+            if (!hasBranchPair(net, "fwd", "NA", "k1", "NA")) return { ok: false, msg: "Monte o selo de K1 com Botao_Horario (NA) e Contator_K1_Hor (NA) em paralelo!" };
+            if (!hasSeries(net, "k2", "NF")) return { ok: false, msg: "PERIGO DE CURTO L1-L3! Falta o intertravamento com Contator_K2_Rev em contato NF ─┤/├─ em série!" };
+            if (!hasSeries(net, "nr12", "NA") || !hasSeries(net, "stop", "NF")) return { ok: false, msg: "Inclua NR12_Termico_OK (NA) e Botao_Parar (NF) em série!" };
+            return { ok: true, msg: "K1 blindado com selo e intertravamento cruzado contra K2!" };
           }
         },
         {
-          tabLabel: "Contator K2 (Reverso)",
-          coilTag: "Q0.1",
-          highlightTags: ["I0.2", "Q0.0", "Q0.1"],
-          heading: "Partida Reversa K2 com Intertravamento Cruzado Contra K1",
-          goal: "Feche o par de proteção: monte o selo de K2 (Q0.1 NA) e bloqueie K2 sempre que K1 estiver energizado (Q0.0 NF).",
-          coachIntro:
-            "Passo 2: Agora proteja o lado inverso! Na linha do Contator Reverso K2 (Q0.1), coloque o selo Q0.1 (NA) e o bloqueio cruzado Q0.0 (Contator K1) em modo NF ─┤/├─!",
-          renderRung: (s) => `
-            <div class="branch-group">
-              <span class="branch-label">Reverso + Selo K2</span>
-              <div class="contact-fixed">─┤ ├─ &nbsp;I0.2 (Reverso)</div>
-              <div class="contact-slot">${selTag("m2-seal-tag", s.n2SealTag)} ${selType("m2-seal-type", s.n2SealType)}</div>
-            </div>
-            <span class="wire"></span>
-            <div class="contact-slot">${selTag("m2-lock-tag", s.n2LockTag)} ${selType("m2-lock-type", s.n2LockType)}</div>
-            <span class="wire"></span>
-            <div class="contact-fixed">─┤ ├─ &nbsp;I0.0</div>
-            <span class="wire"></span>
-            <div class="contact-fixed">─┤/├─ &nbsp;I0.3</div>
-            <span class="wire"></span>
-            <div class="coil-node">( Q0.1 • Contator K2 )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["m2-seal-tag", "n2SealTag"],
-              ["m2-seal-type", "n2SealType"],
-              ["m2-lock-tag", "n2LockTag"],
-              ["m2-lock-type", "n2LockType"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            if (!(s.n2SealTag === "Q0.1" && s.n2SealType === "NA")) {
-              return { ok: false, msg: "O selo do ramo reverso precisa usar a própria bobina Q0.1 (Contator K2) em modo NA ─┤ ├─!" };
-            }
-            if (!(s.n2LockTag === "Q0.0" && s.n2LockType === "NF")) {
-              return { ok: false, msg: "CURTO FASE-FASE! No contato em série, use Q0.0 (Contator K1) em modo NF ─┤/├─ para bloquear K2 quando K1 estiver ativo!" };
-            }
-            return { ok: true, msg: "Intertravamento cruzado K1 ⊗ K2 100% fechado! Zero chance de curto entre fases." };
-          }
-        },
-        {
-          tabLabel: "Faixa 40–50 Hz",
-          coilTag: "M0.1",
-          highlightTags: ["Q0.0", "Q0.1", "M0.1"],
-          heading: "Supervisão Térmica de Rotação Nominal (40 a 50 Hz)",
-          goal: "Ative o alerta M0.1 caso o motor trifásico opere abaixo de 40 Hz OU acima de 50 Hz.",
-          coachIntro:
-            "Passo 3: Feche a proteção de faixa nominal (40 a 50 Hz = 1200 a 1500 RPM) usando lógica OU (OR)!",
-          renderRung: (s) => `
-            <div class="contact-fixed">─┤ ├─ &nbsp;MOTOR</div>
-            <span class="wire"></span>
-            <div class="contact-slot">
-              <span>FREQ &lt;</span>
-              <select id="m3-min">
-                <option value="30" ${s.n3Min === "30" ? "selected" : ""}>30 Hz</option>
-                <option value="40" ${s.n3Min === "40" ? "selected" : ""}>40 Hz</option>
-                <option value="45" ${s.n3Min === "45" ? "selected" : ""}>45 Hz</option>
-              </select>
-            </div>
-            <div class="contact-slot">
-              <select id="m3-op">
-                <option value="AND" ${s.n3Op === "AND" ? "selected" : ""}>E (AND)</option>
-                <option value="OR" ${s.n3Op === "OR" ? "selected" : ""}>OU (OR)</option>
-              </select>
-            </div>
-            <div class="contact-slot">
-              <span>FREQ &gt;</span>
-              <select id="m3-max">
-                <option value="45" ${s.n3Max === "45" ? "selected" : ""}>45 Hz</option>
-                <option value="50" ${s.n3Max === "50" ? "selected" : ""}>50 Hz</option>
-                <option value="60" ${s.n3Max === "60" ? "selected" : ""}>60 Hz</option>
-              </select>
-            </div>
-            <span class="wire"></span>
-            <div class="coil-node">( M0.1 • Alerta )</div>
-          `,
-          bindRung: (s, onEdit) => {
-            [
-              ["m3-min", "n3Min"],
-              ["m3-op", "n3Op"],
-              ["m3-max", "n3Max"]
-            ].forEach(([id, k]) => {
-              const el = document.getElementById(id);
-              if (el) el.onchange = (e) => { s[k] = e.target.value; onEdit(); };
-            });
-          },
-          validate: (s) => {
-            if (s.n3Min !== "40" || s.n3Max !== "50") return { ok: false, msg: "Configure os limites para < 40 Hz e > 50 Hz." };
-            if (s.n3Op !== "OR") return { ok: false, msg: "Use o operador OU (OR) para cobrir tanto subfrequência quanto sobrevelocidade!" };
-            return { ok: true, msg: "Supervisão nominal 40–50 Hz pronta para o chão de fábrica!" };
+          id: 2,
+          title: "Intertravamento Contator Reverso K2",
+          hint: "Ramo paralelo: Botao_Reverso (NA) + Contator_K2_Rev (NA). Série: Contator_K1_Hor (NF) + NR12_Termico_OK (NA) + Botao_Parar (NF) → Contator_K2_Rev.",
+          supportsBranch: true,
+          validate: (net) => {
+            if (!net.coil || net.coil.tagKey !== "k2") return { ok: false, msg: "A bobina da Network 2 deve ser 'Contator_K2_Rev'." };
+            if (!hasBranchPair(net, "rev", "NA", "k2", "NA")) return { ok: false, msg: "Monte o selo de K2 com Botao_Reverso (NA) e Contator_K2_Rev (NA) em paralelo!" };
+            if (!hasSeries(net, "k1", "NF")) return { ok: false, msg: "CURTO FASE-FASE! Coloque Contator_K1_Hor em contato NF ─┤/├─ para bloquear K2 quando K1 estiver ativo!" };
+            if (!hasSeries(net, "nr12", "NA") || !hasSeries(net, "stop", "NF")) return { ok: false, msg: "Inclua NR12_Termico_OK (NA) e Botao_Parar (NF) em série!" };
+            return { ok: true, msg: "Exclusão mútua K1 ⊗ K2 100% garantida!" };
           }
         }
-      ]
+      ],
+      completeModalHtml:
+        "<h3>Intertravamento K1 ⊗ K2 no CLP!</h3><p>Zero risco de curto entre fases! Vamos testar a partida e reversão do Motor Trifásico na fábrica.</p>"
     });
   }
 
   /* =========================================================================
-     CAPÍTULO 3 • MISSÃO 3 — OPERAÇÃO NA FÁBRICA (MOTOR TRIFÁSICO AMPLIADO)
+     CAPÍTULO 2 • MISSÃO 3 — OPERAÇÃO NA FÁBRICA (MOTOR TRIFÁSICO M3)
      ========================================================================= */
   function mountMission3(slot, ctx) {
     ctx.clearLogs();
+    const mapped = (Lab.State && Lab.State.getMappedTags && Lab.State.getMappedTags(ctx.scenarioId)) || {};
+    const k1Addr = mapped.k1 || "%Q0.0";
+    const k2Addr = mapped.k2 || "%Q0.1";
 
     const st = {
       activeContactor: "NONE",
@@ -257,9 +119,10 @@
 
     ctx.setDialogue({
       speaker: "samuel",
+      mood: "apresentando",
       role: "Professor de Automação",
       text:
-        "Desafio final na fábrica! Ligue o Motor Trifásico M3 na faixa segura (40–50 Hz), clique em Inverter para ver o intertravamento K1 ↔ K2 fazer a rampa segura sem curto e valide a proteção de sobrecarga ou emergência!",
+        "Motor M3 na fábrica! Parta em 40–50 Hz, clique em Inverter para ver o intertravamento K1 ↔ K2 fazer a rampa segura por zero e valide a proteção térmica ou emergência!",
       autoHideMs: 9000
     });
 
@@ -268,8 +131,8 @@
         <div class="hmi-tablet">
           <div class="hmi-header">
             <div class="hmi-title-group">
-              <strong>Estação Linha 03 — Motor Trifásico M3 (380V • 4 Polos)</strong>
-              <small>CONTATORES REVERSORES INTERTRAVADOS K1 ⊗ K2</small>
+              <strong>MetalForça Motores — Motor Trifásico 380V (Intertravamento)</strong>
+              <small>TAGS VINCULADAS: K1=${k1Addr} • K2=${k2Addr}</small>
             </div>
             <span id="c3-plc-badge" class="plc-badge stop">MOTOR PARADO</span>
           </div>
@@ -288,7 +151,6 @@
               <rect width="720" height="300" fill="url(#c3Bg)"/>
               <line x1="0" y1="266" x2="720" y2="266" stroke="#1e3a5f" stroke-width="3"/>
 
-              <!-- Torre Andon -->
               <g transform="translate(338, 20)">
                 <rect x="-7" y="54" width="14" height="40" fill="#334155"/>
                 <rect x="-11" y="0" width="22" height="56" rx="5" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
@@ -297,34 +159,28 @@
                 <circle id="c3-andon-g" cx="0" cy="45" r="6" fill="#0d3828"/>
               </g>
 
-              <!-- Barramento Trifásico 380V -->
               <text x="32" y="26" fill="#93c5fd" font-size="10.5" font-weight="bold" font-family="monospace">REDE TRIFÁSICA 380Vca (L1 • L2 • L3)</text>
               <line x1="32" y1="40" x2="306" y2="40" stroke="#ef4444" stroke-width="3"/>
               <line x1="32" y1="51" x2="306" y2="51" stroke="#eab308" stroke-width="3"/>
               <line x1="32" y1="62" x2="306" y2="62" stroke="#38bdf8" stroke-width="3"/>
 
-              <!-- Contator K1 -->
               <rect id="c3-k1-box" x="38" y="96" width="108" height="86" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2.2"/>
-              <text x="92" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K1 (Q0.0)</text>
+              <text x="92" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K1 (${k1Addr})</text>
               <text x="92" y="140" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">HORÁRIO ↻</text>
               <text id="c3-k1-st" x="92" y="164" fill="#64748b" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">ABERTO</text>
 
-              <!-- Símbolo Intertravamento -->
               <line x1="146" y1="139" x2="192" y2="139" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
               <circle cx="169" cy="139" r="13" fill="#09101d" stroke="#38bdf8" stroke-width="1.8"/>
               <text x="169" y="143" fill="#38bdf8" font-size="12" font-family="monospace" text-anchor="middle">⊗</text>
 
-              <!-- Contator K2 -->
               <rect id="c3-k2-box" x="192" y="96" width="108" height="86" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2.2"/>
-              <text x="246" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K2 (Q0.1)</text>
+              <text x="246" y="122" fill="#ffffff" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">K2 (${k2Addr})</text>
               <text x="246" y="140" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">REVERSO ↺</text>
               <text id="c3-k2-st" x="246" y="164" fill="#64748b" font-size="11" font-weight="bold" font-family="monospace" text-anchor="middle">ABERTO</text>
 
-              <!-- Cabos de Força até o Motor -->
               <path id="c3-power-cable" d="M 92 182 L 92 224 L 418 224 M 246 182 L 246 224" fill="none" stroke="#334155" stroke-width="5"/>
-              <text x="170" y="246" fill="#7dd3fc" font-size="10" font-family="monospace" text-anchor="middle">EXCLUSÃO MÚTUA ANTI-CURTO</text>
+              <text x="170" y="246" fill="#7dd3fc" font-size="10" font-family="monospace" text-anchor="middle">INTERTRAVAMENTO K1 ⊗ K2</text>
 
-              <!-- Grande Motor Trifásico Industrial M3 -->
               <rect x="430" y="248" width="210" height="18" rx="4" fill="#334155"/>
               <circle cx="535" cy="150" r="96" fill="#172554" stroke="#3b82f6" stroke-width="3.5"/>
               <circle cx="535" cy="150" r="78" fill="#0b1324" stroke="#334155" stroke-width="2.2"/>
@@ -343,7 +199,7 @@
             </svg>
           </div>
 
-          <div class="hmi-controls">
+          <div class="hmi-controls" id="c3-controls-tour">
             <button id="c3-btn-start" class="hmi-btn start">▶ Iniciar (K1)</button>
             <button id="c3-btn-pause" class="hmi-btn pause">⏸ Parar Motor</button>
             <button id="c3-btn-invert" class="hmi-btn invert">⇄ Inverter (K1↔K2)</button>
@@ -400,7 +256,7 @@
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
                     <span class="quest-title">Estabilizar rotação nominal</span>
-                    <span class="quest-sub">Opere o motor M3 entre 40 e 50 Hz (1200–1500 RPM)</span>
+                    <span class="quest-sub">Opere o motor M3 entre 40 e 50 Hz</span>
                   </div>
                 </div>
 
@@ -408,7 +264,7 @@
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
                     <span class="quest-title">Executar Reversão Segura K1 ↔ K2</span>
-                    <span class="quest-sub">Inverta o sentido em operação com rampa por zero</span>
+                    <span class="quest-sub">Inverta o sentido com rampa por zero</span>
                   </div>
                 </div>
 
@@ -416,14 +272,14 @@
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
                     <span class="quest-title">Testar proteção térmica ou Emergência</span>
-                    <span class="quest-sub">Simule frequência fora de faixa e corrija (ou E-Stop)</span>
+                    <span class="quest-sub">Simule fora de faixa e corrija (ou E-Stop)</span>
                   </div>
                 </div>
               </div>
             </div>
 
             <button id="c3-btn-finish" class="btn-cta" style="width:100%;justify-content:center;padding:15px" disabled>
-              🏆 Concluir Laboratório (+120 XP) →
+              🏆 Concluir Visita 2 (+120 XP) →
             </button>
           </div>
         </div>
@@ -460,7 +316,17 @@
       document.getElementById("c3-goal-1").classList.toggle("done", st.goalNominalRun);
       document.getElementById("c3-goal-2").classList.toggle("done", st.goalSafeReversal);
       document.getElementById("c3-goal-3").classList.toggle("done", st.goalBandOrEstop);
+      const wasDis = elBtnFinish.disabled;
       elBtnFinish.disabled = doneCount < 3;
+      elBtnFinish.classList.toggle("btn-pulse-guide", doneCount === 3);
+      if (wasDis && doneCount === 3) {
+        ctx.setDialogue({
+          speaker: "samuel",
+          mood: "vibrando",
+          role: "Professor de Automação",
+          text: "Reversão segura dominada! Clique no botão pulsante para seguir para a 3ª e última empresa!"
+        });
+      }
     }
 
     function updateUI() {
@@ -526,10 +392,7 @@
         if (btnR) {
           btnR.onclick = () => {
             if (!isSafe(st.freq)) {
-              ctx.showModal({
-                tag: "AJUSTE A FREQUÊNCIA",
-                html: "<h3>Ainda fora de 40–50 Hz!</h3><p>Traga a frequência para a faixa nominal antes de rearmar o relé térmico FT1.</p>"
-              });
+              ctx.showModal({ tag: "AJUSTE A FREQUÊNCIA", html: "<h3>Ainda fora de 40–50 Hz!</h3><p>Traga a frequência para a faixa nominal antes de rearmar FT1.</p>" });
               return;
             }
             st.faultTrip = false;
@@ -550,7 +413,7 @@
         elBadge.textContent = "SOBRECARGA!";
         const rem = Math.max(0, 4.5 - st.outBandSec).toFixed(1);
         elAlert.className = "hmi-alert-banner warn";
-        elAlert.innerHTML = `<span>⚠️ <strong>FORA DE FAIXA (${st.freq} Hz):</strong> Risco térmico nos enrolamentos! Disparo FT1 em <strong>${rem}s</strong>.</span>`;
+        elAlert.innerHTML = `<span>⚠️ <strong>FORA DE FAIXA (${st.freq} Hz):</strong> Risco térmico! Disparo FT1 em <strong>${rem}s</strong>.</span>`;
       } else {
         elAlert.classList.add("hidden");
         elBtnEstop.textContent = "🛑 Emergência";
@@ -566,9 +429,8 @@
       st.freq = f;
       const running = st.activeContactor !== "NONE";
       const safe = isSafe(st.freq);
-      if (running && !safe) {
-        st.wasOutBand = true;
-      } else if (safe && st.wasOutBand) {
+      if (running && !safe) st.wasOutBand = true;
+      else if (safe && st.wasOutBand) {
         st.wasOutBand = false;
         st.outBandSec = 0;
         st.goalBandOrEstop = true;
@@ -602,9 +464,8 @@
 
     document.getElementById("c3-btn-invert").onclick = () => {
       if (st.estop || st.faultTrip || st.reversingTo) return;
-      if (st.activeContactor === "NONE") {
-        st.activeContactor = "K2";
-      } else {
+      if (st.activeContactor === "NONE") st.activeContactor = "K2";
+      else {
         const target = st.activeContactor === "K1" ? "K2" : "K1";
         st.activeContactor = "NONE";
         st.reversingTo = target;
@@ -620,9 +481,7 @@
         st.reversingTo = null;
         st.outBandSec = 0;
         st.goalBandOrEstop = true;
-      } else {
-        st.estop = false;
-      }
+      } else st.estop = false;
       updateGoals();
       updateUI();
     };
@@ -636,14 +495,14 @@
         setFreq: (hz) => setFreq(hz),
         isEstop: () => st.estop,
         toggleEstop: () => elBtnEstop.onclick(),
-        getStatus: () => ({ chapter: 3, running: st.activeContactor !== "NONE", freq: st.freq, estop: st.estop, fault: st.faultTrip })
+        getStatus: () => ({ chapter: 2, running: st.activeContactor !== "NONE", freq: st.freq, estop: st.estop, fault: st.faultTrip })
       });
     }
 
     elBtnFinish.onclick = () => {
       ctx.complete(
         120,
-        "<h3>🏆 Jornada Completa no Lab Virtual IIoT / CLP!</h3><p>Você dominou os <strong>3 Capítulos Industriais</strong> (Esteira de Seleção, Bombeamento com Histerese e Reversão Trifásica Anti-Curto)!</p>"
+        "<h3>🏆 Visita 2 Concluída — MetalForça Motores!</h3><p>Você dominou <strong>Intertravamento Cruzado K1 ⊗ K2</strong>! Última parada: <strong>HidraQuímica Industrial (Processo Completo no Tanque TQ-02)</strong>.</p>"
       );
     };
 
@@ -673,13 +532,7 @@
       if (Math.abs(st.actualRpm) < 3 && dir === 0) st.actualRpm = 0;
 
       const targetAmp =
-        dir === 0
-          ? 0
-          : st.freq > 50
-          ? 12.5 + (st.freq - 50) * 0.65
-          : st.freq < 40
-          ? 10.8 + (40 - st.freq) * 0.25
-          : 9.4 + (st.freq - 40) * 0.12;
+        dir === 0 ? 0 : st.freq > 50 ? 12.5 + (st.freq - 50) * 0.65 : st.freq < 40 ? 10.8 + (40 - st.freq) * 0.25 : 9.4 + (st.freq - 40) * 0.12;
       st.currentAmp += (targetAmp - st.currentAmp) * Math.min(1, dt * 5);
 
       st.rotorAngle = (st.rotorAngle + dt * (st.actualRpm / 60) * 95) % 360;
@@ -695,6 +548,12 @@
           if (st.outBandSec >= 4.5) {
             st.activeContactor = "NONE";
             st.faultTrip = true;
+            ctx.setDialogue({
+              speaker: "samuel",
+              mood: "decepcionado",
+              role: "Professor de Automação",
+              text: "Disparo do relé térmico FT1 por operar fora de 40–50 Hz! Corrija a frequência e clique em Rearmar FT1."
+            });
             updateUI();
           }
         }
@@ -720,28 +579,29 @@
   }
 
   /* =========================================================================
-     REGISTRO DO CENÁRIO 3
+     REGISTRO DO CAPÍTULO 2 — EMPRESA 2: METALFORÇA (INTERTRAVAMENTO)
      ========================================================================= */
   Lab.Scenarios.register({
     id: "motor",
-    chapter: 3,
-    title: "Partida e Reversão de Motor Trifásico",
-    subtitle: "Intertravamento Cruzado K1 ⊗ K2 • CCM 380V",
-    summary: "Implemente partida segura e reversão trifásica sem curto-circuito entre contatores.",
-    tags: ["Trifásico 380V", "Intertravamento K1/K2", "Relé Térmico FT1", "NR-12"],
+    chapter: 2,
+    company: "MetalForça Motores",
+    title: "Partida e Reversão Trifásica",
+    subtitle: "Fundamento 2: Intertravamento Cruzado K1 ⊗ K2",
+    summary: "Empresa 2 — MetalForça Motores. Programe o intertravamento cruzado para reverter o motor 380V sem curto-circuito.",
+    tags: ["3D CCM 380V", "Intertravamento K1/K2", "Relé FT1", "TIA Portal"],
     scene: "assets/scenes/cap3-motor.jpg",
     character: "assets/characters/samuel-apresentando.png",
-    speech: "Dois contatores fecharam juntos e queimaram um painel na semana passada. Precisamos de intertravamento cruzado!",
-    lead: "Rearme o CCM trifásico, programe o intertravamento passo a passo e opere a reversão segura.",
+    speech: "Bem-vindo à MetalForça! Semana passada dois contatores fecharam juntos. Hoje você vai blindar a reversão com Intertravamento!",
+    lead: "Inspecione o motor 3D, programe o intertravamento cruzado no TIA Portal e teste a reversão.",
     briefing: {
       speaker: "samuel",
       role: "Professor de Automação",
-      text: "Vamos blindar o CCM 380V com proteção térmica FT1 e intertravamento cruzado K1 ⊗ K2."
+      text: "Vamos garantir exclusão mútua entre K1 e K2!"
     },
     missions: [
-      { id: "m1", title: "Quadro NR-12", subtitle: "Cogumelo, relé térmico FT1, chave 380V e relé", etapa: 4, mount: mountMission1 },
-      { id: "m2", title: "Programação CLP", subtitle: "3 passos lógicos anti-curto", etapa: 4, mount: mountMission2 },
-      { id: "m3", title: "Operação na Fábrica", subtitle: "Reversão segura do motor M3", etapa: 4, mount: mountMission3 }
+      { id: "m1", title: "3D & CCM NR-12", subtitle: "Motor 3D, térmico FT1 e chave 380V", mount: mountMission1 },
+      { id: "m2", title: "IDE CLP (Intertravamento)", subtitle: "Tags e K1 ⊗ K2 no TIA Portal", mount: mountMission2 },
+      { id: "m3", title: "Operação na Fábrica", subtitle: "Reversão segura e rampa por zero", mount: mountMission3 }
     ]
   });
 })(window);

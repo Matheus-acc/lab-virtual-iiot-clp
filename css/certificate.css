@@ -89,6 +89,94 @@
   min-height: 18px;
 }
 
+/* Cerimônia Gamificada de Entrega do Diploma */
+.ceremony-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 6px;
+}
+
+.ceremony-duo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.ceremony-duo img {
+  height: 220px;
+  width: auto;
+  filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.35));
+  animation: fadeSlideUp 0.4s ease both;
+}
+
+.ceremony-speech {
+  width: 100%;
+  max-width: 720px;
+  background: rgba(8, 15, 28, 0.96);
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  border-radius: 16px;
+  padding: 16px 20px;
+  text-align: center;
+  font-size: 1rem;
+  color: #f1f5f9;
+}
+
+.ceremony-speaker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+.gift-box-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.92));
+  border: 2px solid #fbbf24;
+  border-radius: 22px;
+  padding: 26px 40px;
+  color: #fde68a;
+  box-shadow: 0 0 36px rgba(245, 158, 11, 0.35);
+  animation: guidePulse 1.6s ease-in-out infinite;
+}
+
+.gift-box-btn:hover {
+  transform: scale(1.04);
+}
+
+.gift-emoji {
+  font-size: 4rem;
+  line-height: 1;
+  animation: coachIdle 2.2s ease-in-out infinite;
+}
+
+@keyframes certSpinReveal {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) scale(0.25) rotateY(540deg);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(1200px) scale(1.03) rotateY(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) scale(1) rotateY(0deg);
+  }
+}
+
+.cert-stage.spin-reveal {
+  animation: certSpinReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Impressão limpa em PDF (imprime somente o certificado em paisagem) */
 @media print {
   @page {

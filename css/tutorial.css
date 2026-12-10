@@ -1,0 +1,127 @@
+/* =========================================================================
+   ETAPA 2 — TUTORIAL GUIADO (SPOTLIGHT COM FUNDO BORRADO) + PULSO DE GUIA
+   ========================================================================= */
+
+@keyframes guidePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.72), 0 8px 24px rgba(37, 99, 235, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(56, 189, 248, 0), 0 8px 30px rgba(56, 189, 248, 0.68);
+  }
+}
+
+.btn-pulse-guide {
+  animation: guidePulse 1.8s ease-in-out infinite !important;
+}
+
+.tour-mask-panel {
+  position: fixed;
+  z-index: 120;
+  background: rgba(4, 9, 20, 0.76);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-spotlight-ring {
+  position: fixed;
+  z-index: 121;
+  border: 2.5px solid #38bdf8;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25), 0 0 32px rgba(56, 189, 248, 0.55);
+  pointer-events: none;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 125;
+  width: min(450px, calc(100vw - 24px));
+  background: rgba(8, 15, 28, 0.97);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), 0 0 24px rgba(56, 189, 248, 0.2);
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  animation: fadeSlideUp 0.26s ease both;
+}
+
+.tour-card-char {
+  width: 82px;
+  height: 108px;
+  object-fit: contain;
+  object-position: bottom center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.35));
+}
+
+.tour-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tour-step-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.tour-card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 5px;
+}
+
+.tour-card-text {
+  font-size: 0.87rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.tour-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-skip-btn {
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 8px;
+}
+
+.tour-skip-btn:hover {
+  color: #fff;
+}
+
+.tour-next-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  animation: guidePulse 1.7s ease-in-out infinite;
+}
+
+@media (max-width: 600px) {
+  .tour-card-char {
+    width: 62px;
+    height: 84px;
+  }
+}

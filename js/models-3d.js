@@ -562,21 +562,32 @@
       polyBin.position.set(3.42, 0.41, 0.35);
       scene.add(polyBin);
 
-      // Grade acrílica S_NR12 com moldura amarela (clicável em Missão 1)
+      // Proteção Acrílica S_NR12 com moldura amarela, alça e LED de trava (clicável em Missão 1)
       const guardPanel = new THREE.Mesh(
         new THREE.BoxGeometry(1.42, 0.68, 1.18),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32, roughness: 0.15 })
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, roughness: 0.15 })
       );
       fieldGroup.add(guardPanel);
-      const guardTopFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.46, 0.07, 1.22),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
-      );
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 });
+      const guardTopFrame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 1.24), frameMat);
       guardTopFrame.position.y = 0.34;
       fieldGroup.add(guardTopFrame);
-      fieldGroup.position.set(2.15, isFactory ? 1.26 : 1.72, 0.35);
+      const guardBotFrame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 1.24), frameMat);
+      guardBotFrame.position.y = -0.34;
+      fieldGroup.add(guardBotFrame);
+      const guardHandle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.06, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7 })
+      );
+      guardHandle.position.set(0, 0.42, 0.56);
+      fieldGroup.add(guardHandle);
+      secondaryMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b });
+      const guardLed = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), secondaryMat);
+      guardLed.position.set(-0.62, 0.42, 0.56);
+      fieldGroup.add(guardLed);
+      fieldGroup.position.set(2.15, isFactory ? 1.26 : 1.88, 0.35);
       animPart = fieldGroup;
-      tagInteractive(fieldGroup, "field", "2. Grade Acrílica S_NR12 — Clique para fechar");
+      tagInteractive(fieldGroup, "field", "2. Proteção Acrílica da Esteira (S_NR12) — Clique para fechar");
       scene.add(fieldGroup);
 
       if (isFactory) {
@@ -876,6 +887,10 @@
       if (!isFactory) {
         updateAndon(!targetState.b0Ok, targetState.q1On && !targetState.relayOk, targetState.relayOk);
       }
+      if (type === "conveyor" && secondaryMat) {
+        secondaryMat.color.setHex(targetState.fieldOk ? 0x10b981 : 0xef4444);
+        secondaryMat.emissive.setHex(targetState.fieldOk ? 0x059669 : 0x991b1b);
+      }
       if (type === "motor" && secondaryMat) {
         secondaryMat.color.setHex(targetState.fieldOk ? 0x10b981 : 0xf59e0b);
         secondaryMat.emissive.setHex(targetState.fieldOk ? 0x059669 : 0x78350f);
@@ -1127,7 +1142,7 @@
 
       if (animPart) {
         if (type === "conveyor") {
-          const ty = targetState.fieldOk || isFactory ? 1.26 : 1.72;
+          const ty = targetState.fieldOk || isFactory ? 1.26 : 1.88;
           const d = ty - animPart.position.y;
           if (Math.abs(d) > 0.002) {
             animPart.position.y += d * 0.14;

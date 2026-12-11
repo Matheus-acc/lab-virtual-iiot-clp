@@ -110,7 +110,7 @@
           <img id="coach-actor-img" src="${imgSrc}" alt="${name} (${mood})" class="coach-char-img pose-enter is-speaking" />
           <div class="speech-bubble coach-bubble">
             <div class="coach-bubble-head">
-              <span class="speech-author">${name} • ${role}</span>
+              <span class="speech-author">${name}</span>
               <button type="button" id="btn-coach-hide" class="coach-close-btn" title="Recolher fala">Entendi ✓</button>
             </div>
             <div id="coach-bubble-text" class="coach-bubble-text"></div>

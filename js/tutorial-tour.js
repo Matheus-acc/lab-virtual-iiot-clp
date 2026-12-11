@@ -80,11 +80,22 @@
     ring.className = "tour-spotlight-ring";
     document.body.appendChild(ring);
 
+    const shield = document.createElement("div");
+    shield.className = "tour-click-shield";
+    const blockEvt = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "wheel"].forEach((ev) => {
+      shield.addEventListener(ev, blockEvt, { passive: false });
+    });
+    document.body.appendChild(shield);
+
     const card = document.createElement("div");
     card.className = "tour-card";
     document.body.appendChild(card);
 
-    activeNodes = [topP, botP, leftP, rightP, ring, card];
+    activeNodes = [topP, botP, leftP, rightP, ring, shield, card];
 
     function positionFor(step, doScroll) {
       const target = step.target ? document.querySelector(step.target) : null;

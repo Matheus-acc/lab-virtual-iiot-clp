@@ -30,6 +30,12 @@
 
     let plant3d = null;
     let lastFocus = null;
+    let animatingStepId = null;
+    let stepDelayTimer = null;
+
+    ctx.onCleanup(() => {
+      if (stepDelayTimer) clearTimeout(stepDelayTimer);
+    });
 
     function denyAction(title, detail, tag) {
       ctx.publish({
@@ -85,7 +91,19 @@
       ];
     }
 
+    function advanceAfterAnim(partId) {
+      if (stepDelayTimer) clearTimeout(stepDelayTimer);
+      animatingStepId = partId;
+      renderDynamic();
+      stepDelayTimer = setTimeout(() => {
+        animatingStepId = null;
+        stepDelayTimer = null;
+        renderDynamic();
+      }, 1500);
+    }
+
     function triggerPart(partId) {
+      if (animatingStepId) return;
       if (partId === "b0") {
         st.b0Ok = !st.b0Ok;
         if (!st.b0Ok && st.relayOk) {
@@ -96,10 +114,13 @@
             role: "Professor de Automação",
             text: "Emergência B0 atuada! O relé K_NR12 cortou I0.0 imediatamente. Destrave B0 e rearme no botão azul RST."
           });
+          renderDynamic();
         } else if (st.b0Ok) {
           ctx.publish({ topic: `${spec.topicPrefix}/nr12/b0`, tag: "B0_NF", value: 1, level: "INFO", message: "Cogumelo B0 destravado" });
+          advanceAfterAnim("b0");
+        } else {
+          renderDynamic();
         }
-        renderDynamic();
         return;
       }
       if (partId === "field") {
@@ -112,10 +133,13 @@
             role: "Professor de Automação",
             text: spec.fieldDevice.dropSpeech
           });
+          renderDynamic();
         } else if (st.fieldOk) {
           ctx.publish({ topic: `${spec.topicPrefix}/nr12/field`, tag: spec.fieldDevice.shortTag, value: 1, level: "INFO", message: `${spec.fieldDevice.name} normalizado` });
+          advanceAfterAnim("field");
+        } else {
+          renderDynamic();
         }
-        renderDynamic();
         return;
       }
       if (partId === "q1") {
@@ -132,11 +156,12 @@
             text: "Boa! O CLP ligou em 24Vcc. Agora aperte o botão azul RST do relé K_NR12!",
             autoHideMs: 6000
           });
+          advanceAfterAnim("q1");
         } else {
           st.q1On = false;
           st.relayOk = false;
+          renderDynamic();
         }
-        renderDynamic();
         return;
       }
       if (partId === "relay") {
@@ -160,7 +185,7 @@
           text: "Excelente! Segurança NR-12 aprovada e I0.0 = 1 no CLP! Agora vamos programar.",
           autoHideMs: 6000
         });
-        renderDynamic();
+        advanceAfterAnim("relay");
       }
     }
 
@@ -172,7 +197,7 @@
 
       if (plant3d) {
         plant3d.setState(st);
-        const focusId = allReady ? "overview" : cur.id;
+        const focusId = animatingStepId ? animatingStepId : allReady ? "overview" : cur.id;
         if (focusId !== lastFocus) {
           lastFocus = focusId;
           plant3d.focus(focusId);
@@ -180,6 +205,18 @@
       }
 
       const dots = steps.map((x, i) => `<span class="hud-dot ${x.done ? "done" : i === idx ? "current" : ""}"></span>`).join("");
+
+      if (animatingStepId) {
+        const doneStep = steps.find((x) => x.id === animatingStepId) || steps[0];
+        document.getElementById("m1-hud-card").innerHTML = `
+          <div class="hud-dots">${dots}</div>
+          <div class="hud-kicker ok">✓ ACIONADO NO 3D</div>
+          <h3 class="hud-title">${doneStep.title}</h3>
+          <p class="hud-text">Observe a animação da peça no modelo 3D antes de avançarmos...</p>
+          <button type="button" class="btn-secondary hud-action" disabled>✓ Concluído!</button>
+        `;
+        return;
+      }
 
       document.getElementById("m1-hud-card").innerHTML = allReady
         ? `

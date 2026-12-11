@@ -116,6 +116,79 @@
       return false;
     }
 
+    let panelTourTimer = null;
+
+    function launchPanelGuideIfChapter1(panelId) {
+      if (ctx.scenarioId !== "conveyor" || !Lab.Tour || !Lab.Tour.start) return;
+      if (panelTourTimer) clearTimeout(panelTourTimer);
+      const guides = {
+        tags: {
+          id: "m2_c1_tags_guide_v1",
+          steps: [
+            {
+              target: ".tia-panel-scroll",
+              speaker: "samuel",
+              mood: "apresentando",
+              text: "{nome}, aqui você liga cada botão e sensor a um borne do CLP: Entradas usam %I (%I0.0 a %I0.3) e Saídas usam %Q (%Q0.0 e %Q0.1)."
+            },
+            {
+              target: "#btn-apply-tags",
+              speaker: "samuel",
+              mood: "vibrando",
+              text: "Escolha um endereço diferente para cada linha (sem repetir) e clique aqui para liberar a programação!"
+            }
+          ]
+        },
+        prog: {
+          id: "m2_c1_prog_guide_v1",
+          steps: [
+            {
+              target: ".tia-palette",
+              speaker: "samuel",
+              mood: "apresentando",
+              text: "Para montar a Lógica de Selo, clique em ┬ Paralelo, adicione 2 contatos NA (Botao_Liga e Motor_Esteira) e clique em ✓ No paralelo para sair."
+            },
+            {
+              target: ".tia-rung-canvas",
+              speaker: "samuel",
+              mood: "apresentando",
+              text: "Depois, em série, use NA ─┤ ├─ para o que precisa estar ligado (Relé_NR12_OK) e NF ─┤/├─ para parar (Botao_Desliga). Feche com ─( )─ Bobina!"
+            },
+            {
+              target: ".tia-panel-foot",
+              speaker: "samuel",
+              mood: "vibrando",
+              text: "Se precisar de cola da ordem, clique em 💡 Dica. Ao concluir as 2 Networks, clique em ⚙ Compilar e depois em ⬇ Download!"
+            }
+          ]
+        },
+        test: {
+          id: "m2_c1_test_guide_v1",
+          steps: [
+            {
+              target: ".tia-test-block",
+              speaker: "samuel",
+              mood: "apresentando",
+              text: "Com a CPU em RUN, clique nas entradas %I (como Botao_Liga) e veja os LEDs acenderem ao vivo no CLP 3D!"
+            },
+            {
+              target: "#fio-freq",
+              speaker: "samuel",
+              mood: "vibrando",
+              text: "Aqui você testa o ajuste de segurança do inversor (40 a 50 Hz na zona verde). Depois, clique em Ir para a Fábrica 3D!"
+            }
+          ]
+        }
+      };
+      const g = guides[panelId];
+      if (!g) return;
+      panelTourTimer = setTimeout(() => {
+        if (ide.panel === panelId && !(Lab.Tour.isActive && Lab.Tour.isActive())) {
+          Lab.Tour.start(g.id, g.steps);
+        }
+      }, 300);
+    }
+
     function openPanel(id) {
       if (!isUnlocked(id)) {
         ctx.setDialogue({
@@ -129,6 +202,7 @@
       }
       ide.panel = id;
       render();
+      launchPanelGuideIfChapter1(id);
     }
 
     function closePanel() {
@@ -254,6 +328,7 @@
       });
       ide.panel = "test";
       render();
+      launchPanelGuideIfChapter1("test");
     }
 
     function uploadFromPlc() {
@@ -796,6 +871,7 @@
     }
 
     ctx.onCleanup(() => {
+      if (panelTourTimer) clearTimeout(panelTourTimer);
       hwOffs.forEach((off) => off());
       if (plc3d && plc3d.dispose) plc3d.dispose();
     });

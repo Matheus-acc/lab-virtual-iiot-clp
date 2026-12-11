@@ -91,7 +91,7 @@
         </g>
 
         <!-- Cabeçalho Institucional -->
-        <g transform="translate(800, 130)">
+        <g transform="translate(800, 148)">
           <rect x="-270" y="-26" width="540" height="44" rx="22" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.4"/>
           <text x="0" y="3" fill="#bae6fd" font-family="Segoe UI, Inter, sans-serif" font-size="18" font-weight="700" letter-spacing="3" text-anchor="middle">
             SENAI • TRILHAS DE FUTURO • IIoT / CLP
@@ -99,55 +99,43 @@
         </g>
 
         <!-- Título Artístico -->
-        <text x="800" y="246" fill="url(#goldGrad)" font-family="Georgia, Times New Roman, serif" font-size="66" font-weight="bold" letter-spacing="5" text-anchor="middle">
+        <text x="800" y="272" fill="url(#goldGrad)" font-family="Georgia, Times New Roman, serif" font-size="68" font-weight="bold" letter-spacing="5" text-anchor="middle">
           CERTIFICADO
         </text>
-        <text x="800" y="292" fill="#93c5fd" font-family="Segoe UI, Inter, sans-serif" font-size="22" font-weight="600" letter-spacing="7" text-anchor="middle">
+        <text x="800" y="320" fill="#93c5fd" font-family="Segoe UI, Inter, sans-serif" font-size="22" font-weight="600" letter-spacing="7" text-anchor="middle">
           DE CONCLUSÃO E MÉRITO TÉCNICO
         </text>
-        <line x1="560" y1="316" x2="1040" y2="316" stroke="url(#goldGrad)" stroke-width="2" opacity="0.8"/>
+        <line x1="560" y1="348" x2="1040" y2="348" stroke="url(#goldGrad)" stroke-width="2" opacity="0.8"/>
 
         <!-- Texto de apresentação -->
-        <text x="800" y="382" fill="#cbd5e1" font-family="Segoe UI, Inter, sans-serif" font-size="24" text-anchor="middle">
+        <text x="800" y="426" fill="#cbd5e1" font-family="Segoe UI, Inter, sans-serif" font-size="25" text-anchor="middle">
           Conferimos o presente certificado a
         </text>
 
         <!-- Nome Completo do Aluno -->
-        <text x="800" y="468" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="${nameSize}" font-weight="bold" text-anchor="middle">
+        <text x="800" y="518" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="${nameSize}" font-weight="bold" text-anchor="middle">
           ${safeName}
         </text>
-        <line x1="320" y1="494" x2="1280" y2="494" stroke="url(#goldGrad)" stroke-width="2.5"/>
+        <line x1="320" y1="546" x2="1280" y2="546" stroke="url(#goldGrad)" stroke-width="2.5"/>
 
         <!-- Descrição das competências conquistadas -->
-        <text x="800" y="556" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="23" text-anchor="middle">
+        <text x="800" y="622" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="24" text-anchor="middle">
           pela conclusão integral dos desafios práticos da <tspan fill="#38bdf8" font-weight="700">Jornada Virtual IIoT SENAI</tspan>,
         </text>
-        <text x="800" y="592" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="23" text-anchor="middle">
+        <text x="800" y="662" fill="#e2e8f0" font-family="Segoe UI, Inter, sans-serif" font-size="24" text-anchor="middle">
           demonstrando domínio em Segurança Industrial (NR-12), Programação Ladder e Operação Supervisória.
         </text>
 
-        <!-- 3 Medalhas dos Capítulos Concluídos -->
-        <g transform="translate(800, 690)">
-          <rect x="-540" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="-372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">1 • LOGITECH MINAS ✓</text>
-          <text x="-372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Lógica de Selo • Esteira</text>
-
-          <rect x="-168" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="0" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">2 • METALFORÇA ✓</text>
-          <text x="0" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Intertravamento • Motor 380V</text>
-
-          <rect x="205" y="-42" width="335" height="84" rx="14" fill="rgba(15,28,54,0.9)" stroke="#38bdf8" stroke-width="1.5"/>
-          <text x="372" y="-8" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">3 • HIDRAQUÍMICA ✓</text>
-          <text x="372" y="20" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15.5" text-anchor="middle">Processo Completo • Tanque TQ-02</text>
+        <!-- Data e Pontuação -->
+        <g transform="translate(800, 750)">
+          <rect x="-330" y="-24" width="660" height="44" rx="22" fill="rgba(15,28,54,0.85)" stroke="rgba(251,191,36,0.45)" stroke-width="1.4"/>
+          <text x="0" y="5" fill="#fcd34d" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="middle">
+            DESEMPENHO: ${xp} XP (100% CONCLUÍDO) • EMITIDO EM ${escapeXml(dateStr)}
+          </text>
         </g>
 
-        <!-- Data e Pontuação -->
-        <text x="800" y="794" fill="#fcd34d" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="middle">
-          DESEMPENHO: ${xp} XP (100% CONCLUÍDO) • EMITIDO EM ${escapeXml(dateStr)}
-        </text>
-
         <!-- Bloco de Assinaturas e Selo Dourado Central -->
-        <g transform="translate(0, 930)">
+        <g transform="translate(0, 920)">
           <!-- Assinatura Prof. Samuel -->
           <line x1="170" y1="0" x2="530" y2="0" stroke="#94a3b8" stroke-width="1.8"/>
           <text x="350" y="-16" fill="#fde68a" font-family="Georgia, serif" font-style="italic" font-size="28" text-anchor="middle">Prof. Samuel</text>
@@ -329,12 +317,12 @@
           <button type="button" id="cer-close" class="btn-icon" aria-label="Fechar">✕</button>
         </div>
 
-        <div class="cine-actors-row" aria-label="Prof. Samuel e Prof. Matheus comemorando">
-          <div class="cine-actor left ${samCls}">
-            <img src="${samSrc}" alt="Prof. Samuel" />
-          </div>
-          <div class="cine-actor right ${matCls}">
+        <div class="cine-actors-row" aria-label="Prof. Matheus e Prof. Samuel comemorando">
+          <div class="cine-actor left ${matCls}">
             <img src="${matSrc}" alt="Prof. Matheus" />
+          </div>
+          <div class="cine-actor right ${samCls}">
+            <img src="${samSrc}" alt="Prof. Samuel" />
           </div>
         </div>
 

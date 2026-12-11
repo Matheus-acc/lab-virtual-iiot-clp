@@ -173,7 +173,7 @@
       mood: "apresentando",
       role: "Professor de Automação",
       text:
-        "Tanque TQ-02 da HidraQuímica na tela! Encha o tanque em 40–50 Hz até o corte LSH (85%), simule um desvio de frequência e abra a válvula XV1!",
+        "Tanque TQ-02 na tela! 1º ligue a bomba entre 40–50 Hz para encher até 85%, 2º clique em Esvaziar (XV1) para escoar o líquido e 3º teste o alerta fora da faixa!",
       autoHideMs: 9000
     });
 
@@ -195,7 +195,7 @@
           <div class="hmi-controls" id="c2-controls-tour" style="margin-bottom:0">
             <button id="c2-btn-start" class="hmi-btn start">▶ Ligar Bomba</button>
             <button id="c2-btn-pause" class="hmi-btn pause">⏸ Pausar</button>
-            <button id="c2-btn-valve" class="hmi-btn invert">⇄ Válvula XV1</button>
+            <button id="c2-btn-valve" class="hmi-btn invert">🚰 Esvaziar (XV1)</button>
             <button id="c2-btn-estop" class="hmi-btn estop">🛑 Emergência</button>
           </div>
 
@@ -232,24 +232,24 @@
                 <div id="c2-goal-1" class="quest-item">
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
-                    <span class="quest-title">Encher até o corte automático (85%)</span>
-                    <span class="quest-sub">Opere entre 40 e 50 Hz até atingir LSH</span>
-                  </div>
-                </div>
-
-                <div id="c2-goal-2" class="quest-item">
-                  <span class="quest-check">✓</span>
-                  <div class="quest-copy">
-                    <span class="quest-title">Simular alerta hidráulico fora de faixa</span>
-                    <span class="quest-sub">Teste abaixo de 40 ou acima de 50 Hz e corrija</span>
+                    <span class="quest-title">1. Encher o tanque até 85%</span>
+                    <span class="quest-sub">Ligue a bomba (40–50 Hz) até o corte automático</span>
                   </div>
                 </div>
 
                 <div id="c2-goal-3" class="quest-item">
                   <span class="quest-check">✓</span>
                   <div class="quest-copy">
-                    <span class="quest-title">Acionar Válvula XV1 ou Emergência</span>
-                    <span class="quest-sub">Envie líquido para a linha (&gt;25%) ou E-Stop</span>
+                    <span class="quest-title">2. Esvaziar pela Válvula XV1</span>
+                    <span class="quest-sub">Acima de 25%, clique em Esvaziar (XV1) para escoar</span>
+                  </div>
+                </div>
+
+                <div id="c2-goal-2" class="quest-item">
+                  <span class="quest-check">✓</span>
+                  <div class="quest-copy">
+                    <span class="quest-title">3. Testar alerta fora de faixa</span>
+                    <span class="quest-sub">Leve abaixo de 40 ou acima de 50 Hz e corrija</span>
                   </div>
                 </div>
               </div>
@@ -269,6 +269,7 @@
     const elFreqSlider = document.getElementById("c2-freq-slider");
     const elLiveSummary = document.getElementById("c2-live-summary");
     const elBtnEstop = document.getElementById("c2-btn-estop");
+    const elBtnValve = document.getElementById("c2-btn-valve");
     const elBtnFinish = document.getElementById("c2-btn-finish");
     const tagStrip = plc.mountTagStrip(document.getElementById("c2-tag-strip"));
 
@@ -334,6 +335,7 @@
       elFreqSlider.value = String(st.freq);
 
       elLiveSummary.textContent = `${Math.round(st.level * 10)} L (${Math.round(st.level)}%) • ${barEst} bar • LSL=${lsl} • LSH=${lsh} • XV1=${st.valveOpen ? "ABERTA" : "FECHADA"}`;
+      if (elBtnValve) elBtnValve.textContent = st.valveOpen ? "🚰 Fechar XV1" : "🚰 Esvaziar (XV1)";
 
       if (plant3d) {
         plant3d.setFactoryState({

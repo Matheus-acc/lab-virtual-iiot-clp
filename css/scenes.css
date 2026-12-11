@@ -1,8 +1,8 @@
 /* Redesign UI/UX — Full-Screen 100%, Cenários, Personagens Alinhados e Balões de Fala */
 
 html, body {
-  overflow-x: hidden;
-  min-height: 100vh;
+  overflow: hidden;
+  height: 100vh;
 }
 
 /* Container 100% da janela nas telas de palco (sem barras/molduras sólidas ao redor) */
@@ -13,6 +13,7 @@ html, body {
   padding: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* Topbar discreta */
@@ -25,12 +26,13 @@ html, body {
   white-space: nowrap;
 }
 
-/* Palco Full-Screen */
+/* Palco Full-Screen Fixo (sem scroll vertical e sem pulos de layout) */
 .stage {
   position: relative;
   width: 100%;
   flex: 1;
-  min-height: calc(100vh - 56px);
+  height: calc(100vh - 56px);
+  max-height: calc(100vh - 56px);
   isolation: isolate;
   overflow: hidden;
   border-radius: 0;
@@ -40,7 +42,8 @@ html, body {
 }
 
 .home-stage {
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
 }
 
 .stage-bg {
@@ -239,6 +242,12 @@ html, body {
   width: auto;
   display: block;
   filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.28));
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.duo-member.is-listening img {
+  filter: brightness(0.68);
+  opacity: 0.86;
 }
 
 .duo-tag-single {
@@ -263,6 +272,10 @@ html, body {
 }
 
 /* ---------------- CAPÍTULOS: Cards à esquerda + Prof. Matheus orientando à direita ---------------- */
+.chapters-stage .stage-inner {
+  padding: 18px 44px;
+}
+
 .chapters-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -274,7 +287,7 @@ html, body {
 .chapters-main {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
 }
 
 .page-title {
@@ -296,7 +309,7 @@ html, body {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  min-height: 340px;
+  min-height: min(44vh, 330px);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -411,12 +424,13 @@ html, body {
 }
 
 .chapters-guide img {
-  width: 100%;
+  width: auto;
   max-width: 245px;
+  max-height: min(45vh, 345px);
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.26));
-  margin-bottom: -24px;
+  margin-bottom: -18px;
 }
 
 /* ---------------- BALÃO DE FALA CONECTADO AO PROFESSOR ---------------- */
@@ -429,18 +443,42 @@ html, body {
   padding: 14px 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.14);
   color: var(--text-100);
-  font-size: 0.92rem;
-  line-height: 1.45;
+  font-size: 0.94rem;
+  line-height: 1.48;
 }
 
 .speech-author {
-  display: block;
-  font-size: 0.73rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--accent-blue);
-  margin-bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.speech-author::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+}
+
+#home-welcome-text {
+  min-height: 46px;
+}
+
+#matheus-ch-text {
+  min-height: 68px;
+}
+
+#mission-intro-speech {
+  min-height: 66px;
+}
+
+.coach-bubble-text {
+  min-height: 42px;
 }
 
 /* Seta apontando para baixo (usada acima do Prof. Matheus nos Capítulos) */
@@ -483,12 +521,12 @@ html, body {
   transition: right 0.3s ease;
 }
 
-.speech-bubble.home-welcome-bubble.from-samuel::after {
-  right: 300px;
+.speech-bubble.home-welcome-bubble.from-matheus::after {
+  right: 295px;
 }
 
-.speech-bubble.home-welcome-bubble.from-matheus::after {
-  right: 95px;
+.speech-bubble.home-welcome-bubble.from-samuel::after {
+  right: 100px;
 }
 
 /* ---------------- APRESENTAÇÃO DO CAPÍTULO (Professor + Balão centralizado apontando p/ ele) ---------------- */

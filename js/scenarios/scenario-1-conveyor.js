@@ -14,16 +14,16 @@
         "1ª parada: LogiTech Minas! Siga os 4 passos NR-12 no card à direita (ou clique direto nas peças 3D) para destravar B0, fechar a grade S_NR12, ligar Q1 e rearmar o relé!",
       fieldDevice: {
         type: "guard",
-        tag: "S_NR12 GRADE",
+        tag: "S_NR12 PROTEÇÃO",
         shortTag: "S_NR12",
-        name: "Grade do Desviador",
-        actionLabel: "Aberta • Clique p/ Fechar",
-        okLabel: "Trancada (CH2 OK)",
-        dropSpeech: "Grade aberta! O canal CH2 caiu e cortou I0.0 imediatamente para proteger o operador."
+        name: "Proteção Acrílica da Esteira",
+        actionLabel: "⬇ Fechar Proteção Acrílica",
+        okLabel: "Fechada e Travada (CH2 OK)",
+        dropSpeech: "Proteção acrílica aberta! O sensor S_NR12 cortou I0.0 imediatamente para proteger o operador."
       },
       q1Name: "Seccionadora + Fonte 24V",
       q1BlockTitle: "Risco na Energização da Esteira (Q1)",
-      q1BlockFieldDetail: "A <strong>Grade Acrílica (S_NR12)</strong> está aberta no modelo 3D! Feche a barreira física antes de girar Q1 para I.",
+      q1BlockFieldDetail: "A <strong>Proteção Acrílica da Esteira (S_NR12)</strong> está levantada! Feche a tampa de segurança antes de ligar Q1.",
       q1BlockB0Detail: "O <strong>Cogumelo de Emergência (B0)</strong> ainda está travado! Destrave B0 antes de ligar Q1.",
       completeModalHtml:
         "<h3>LogiTech Minas — NR-12 Validada!</h3><p>Planta 3D segura e sinal <code>I0.0 = 1</code> entregue ao CLP. Agora vamos abrir a IDE TIA Portal para programar a <strong>Lógica de Selo</strong>!</p>"

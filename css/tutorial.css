@@ -33,6 +33,16 @@
   pointer-events: none;
 }
 
+/* Escudo invisível em tela cheia: impede cliques em botões/3D enquanto o tutorial está aberto */
+.tour-click-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 123;
+  background: transparent;
+  pointer-events: auto;
+  cursor: default;
+}
+
 .tour-card {
   position: fixed;
   z-index: 125;

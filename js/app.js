@@ -109,22 +109,22 @@
         </div>
 
         <div id="home-welcome-bubble" class="speech-bubble home-welcome-bubble">
-          <span id="home-welcome-author" class="speech-author">Prof. Matheus • Professor de Informática</span>
+          <span id="home-welcome-author" class="speech-author">Prof. Matheus</span>
           <div id="home-welcome-text"></div>
         </div>
 
         <div id="home-launch-bubble" class="speech-bubble launch-callout hidden"></div>
 
         <div id="home-duo" class="duo actor-enter" aria-label="Professores do Laboratório">
-          <div id="home-samuel-actor" class="duo-member alive">
-            <img id="home-samuel-img" src="${Lab.Sprites.getImageSrc("samuel", "apresentando")}" alt="Prof. Samuel" />
-            <span class="duo-tag-single"><strong>Prof. Samuel</strong> • <em>Automação</em></span>
-          </div>
-          <div id="home-matheus-actor" class="duo-member spin-target alive-delay">
-            <span class="actor-flip">
+          <div id="home-matheus-actor" class="duo-member spin-target alive">
+            <span id="home-matheus-flip" class="actor-flip">
               <img id="home-matheus-img" src="${Lab.Sprites.getImageSrc("matheus", "apresentando")}" alt="Prof. Matheus" />
             </span>
             <span class="duo-tag-single"><strong>Prof. Matheus</strong> • <em>Informática</em></span>
+          </div>
+          <div id="home-samuel-actor" class="duo-member alive-delay">
+            <img id="home-samuel-img" src="${Lab.Sprites.getImageSrc("samuel", "apresentando")}" alt="Prof. Samuel" />
+            <span class="duo-tag-single"><strong>Prof. Samuel</strong> • <em>Automação</em></span>
           </div>
         </div>
       </section>`;
@@ -140,16 +140,20 @@
     let homeTw = null;
     let homeIdleTimer = null;
 
+    const matActor = $("home-matheus-actor");
+    const samActor = $("home-samuel-actor");
+    const matFlip = $("home-matheus-flip");
+
     const invites = [
       {
         speaker: "matheus",
-        author: "Prof. Matheus • Professor de Informática",
+        author: "Prof. Matheus",
         mood: "apresentando",
         text: "Venha conhecer a <strong>Jornada Virtual IIoT SENAI</strong>! Digite seu nome completo para iniciarmos!"
       },
       {
         speaker: "samuel",
-        author: "Prof. Samuel • Professor de Automação",
+        author: "Prof. Samuel",
         mood: "vibrando",
         text: "Vamos começar essa jornada por <strong>3 empresas reais</strong> em 3D, NR-12, CLP e Supervisório!"
       }
@@ -166,6 +170,8 @@
         welBubble.classList.toggle("from-matheus", item.speaker === "matheus");
       }
       if (welAuthor) welAuthor.textContent = item.author;
+      if (matActor) matActor.classList.toggle("is-listening", item.speaker !== "matheus");
+      if (samActor) samActor.classList.toggle("is-listening", item.speaker !== "samuel");
       if (matImg) {
         matImg.src = Lab.Sprites.getImageSrc("matheus", item.speaker === "matheus" ? item.mood : "apresentando");
         matImg.classList.toggle("is-speaking", item.speaker === "matheus");
@@ -217,6 +223,9 @@
       const first = Lab.State.firstName();
       const stageEl = $("home-stage-el");
       const bubble = $("home-launch-bubble");
+      if (matActor) matActor.classList.remove("is-listening");
+      if (samActor) samActor.classList.remove("is-listening");
+      if (matFlip) matFlip.classList.add("no-flip");
       if (matImg) {
         matImg.src = Lab.Sprites.getImageSrc("matheus", "vibrando");
         matImg.classList.add("is-speaking");
@@ -228,8 +237,7 @@
 
       if (bubble) {
         bubble.innerHTML = `
-          <span class="speech-author" style="text-align:center">Prof. Samuel &amp; Prof. Matheus</span>
-          <div id="home-launch-text" style="min-height:48px;text-align:center;font-size:1.02rem"></div>
+          <div id="home-launch-text" style="min-height:54px;text-align:center;font-size:1.05rem;line-height:1.5"></div>
           <div class="launch-callout-actions" style="justify-content:center">
             <button type="button" id="btn-launch-continue" class="btn-cta btn-pulse-guide" style="padding:12px 28px;font-size:0.96rem">
               Continuar para o Roteiro →
@@ -331,7 +339,6 @@
 
             <aside id="matheus-guide-aside" class="chapters-guide ${playIntro ? "" : "actor-enter"}" aria-label="Orientação do Prof. Matheus">
               <div id="matheus-ch-bubble" class="speech-bubble tail-bottom">
-                <span class="speech-author">Prof. Matheus • Professor de Informática</span>
                 <div id="matheus-ch-text">${playIntro ? "" : defaultSpeech}</div>
                 <div id="matheus-ch-controls" class="narrate-controls ${playIntro ? "" : "hidden"}">
                   <button type="button" id="btn-narrate-skip" class="btn-narrate-skip">Pular intro »</button>
@@ -552,7 +559,6 @@
           </div>
           <div id="mission-actor-box" class="mission-actor actor-enter">
             <div class="speech-bubble tail-right bubble-pop">
-              <span class="speech-author">${speakerName} • ${speakerRole}</span>
               <div id="mission-intro-speech"></div>
             </div>
             <img id="mission-intro-img" src="${Lab.Sprites.getImageSrc(speakerKey, "apresentando")}" alt="${speakerName}" class="is-speaking" />
@@ -562,16 +568,24 @@
       const introImgEl = $("mission-intro-img");
       const actorBox = $("mission-actor-box");
       let entering = false;
+      let enterTw = null;
+      let enterTimer = null;
       const introTw = Lab.Sprites.typewrite(introSpeechEl, personalSpeech, {
         speedMs: 20,
         onDone: () => {
           if (introImgEl && !entering) introImgEl.classList.remove("is-speaking");
         }
       });
-      activeCleanups.push(() => introTw.cancel());
+      activeCleanups.push(() => {
+        introTw.cancel();
+        if (enterTw) enterTw.cancel();
+        if (enterTimer) clearTimeout(enterTimer);
+      });
 
       $("btn-start").onclick = () => {
         if (entering) {
+          if (enterTw) enterTw.cancel();
+          if (enterTimer) clearTimeout(enterTimer);
           inMission = true;
           render();
           return;
@@ -584,19 +598,28 @@
         }
         if (actorBox) actorBox.classList.add("celebrating");
         const enterBtn = $("btn-start");
-        if (enterBtn) enterBtn.textContent = "⚡ Entrando na Planta...";
+        if (enterBtn) enterBtn.textContent = "⚡ Entrar agora →";
         if (introSpeechEl) {
-          Lab.Sprites.typewrite(
+          enterTw = Lab.Sprites.typewrite(
             introSpeechEl,
             `Bora para o chão de fábrica, <strong>${fname || "visitante"}</strong>! Atenção total à segurança e boa prática!`,
-            { speedMs: 18 }
+            {
+              speedMs: 18,
+              onDone: () => {
+                if (introImgEl) introImgEl.classList.remove("is-speaking");
+                enterTimer = setTimeout(() => {
+                  inMission = true;
+                  render();
+                }, 3200);
+              }
+            }
           );
+        } else {
+          enterTimer = setTimeout(() => {
+            inMission = true;
+            render();
+          }, 3200);
         }
-        const t = setTimeout(() => {
-          inMission = true;
-          render();
-        }, 1100);
-        activeCleanups.push(() => clearTimeout(t));
       };
       return;
     }

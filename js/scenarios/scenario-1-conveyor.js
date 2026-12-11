@@ -288,6 +288,82 @@
 
     const isSafeFreq = (f) => f >= 40 && f <= 50;
 
+    let lastM3CoachKey = "";
+    function syncM3LiveCoach() {
+      const btnStart = document.getElementById("c1-btn-start");
+      const btnInvert = document.getElementById("c1-btn-invert");
+      const btnFreqPlus = document.getElementById("c1-freq-plus");
+      const btnFreqMinus = document.getElementById("c1-freq-minus");
+      const btnResetTrip = document.getElementById("c1-btn-reset-trip");
+      [btnStart, btnInvert, btnFreqPlus, btnFreqMinus, btnResetTrip, elBtnEstop].forEach((b) => {
+        if (b) b.classList.remove("btn-pulse-guide");
+      });
+
+      const safe = isSafeFreq(st.freq);
+      let stepKey = "";
+      let mood = "apresentando";
+      let text = "";
+      let pulseEl = null;
+
+      if (st.estop) {
+        stepKey = "estop";
+        mood = "decepcionado";
+        text = "Emergência acionada! Clique em <strong>↻ Rearmar</strong> para liberar a esteira novamente.";
+        pulseEl = elBtnEstop;
+      } else if (st.faultTrip) {
+        if (!safe) {
+          stepKey = "trip_fix_hz";
+          mood = "decepcionado";
+          text = `O inversor desarmou (F007)! Primeiro traga a frequência de volta para <strong>40–50 Hz</strong>.`;
+          pulseEl = st.freq > 50 ? btnFreqMinus : btnFreqPlus;
+        } else {
+          stepKey = "trip_rearm";
+          mood = "apresentando";
+          text = `Frequência segura! Agora clique em <strong>Rearmar Inversor</strong> no alerta lá em cima!`;
+          pulseEl = btnResetTrip;
+        }
+      } else if (st.goalSorted && st.goalBandHandled && st.goalSafetyOrRev) {
+        stepKey = "all_done";
+        mood = "vibrando";
+        text = "Mandou muito bem! Todas as 3 metas concluídas — clique no botão pulsante para finalizar o Capítulo 1!";
+      } else if (!st.goalSorted && !st.running) {
+        stepKey = "need_start";
+        mood = "apresentando";
+        text = "1º passo na fábrica: clique em <strong>▶ Iniciar</strong> para ligar a esteira!";
+        pulseEl = btnStart;
+      } else if (!st.goalSorted && st.running && safe) {
+        stepKey = "sorting";
+        mood = "vibrando";
+        text = "Olha que legal, a esteira ligou e já está separando as peças! Acompanhe até completar <strong>4/4 peças</strong>.";
+      } else if (!st.goalBandHandled && !safe && st.running) {
+        stepKey = "out_band";
+        mood = "decepcionado";
+        text = "Inversor em alerta fora de 40–50 Hz! Corrija a frequência de volta para a zona verde (ou aguarde desarmar para rearmar).";
+        pulseEl = st.freq > 50 ? btnFreqMinus : btnFreqPlus;
+      } else if (st.goalSorted && !st.goalBandHandled) {
+        stepKey = "need_band_test";
+        mood = "vibrando";
+        text = "Lote de 4 peças concluído! Agora clique em <strong>+5 Hz</strong> (acima de 50 Hz) para testar a proteção de sobrecarga!";
+        pulseEl = st.running ? btnFreqPlus : btnStart;
+      } else if (!st.goalSafetyOrRev) {
+        stepKey = "need_invert";
+        mood = "vibrando";
+        text = "Proteção validada! Agora teste a última manobra clicando em <strong>⇄ Inverter</strong> (ou 🛑 Emergência)!";
+        pulseEl = btnInvert;
+      }
+
+      if (pulseEl) pulseEl.classList.add("btn-pulse-guide");
+      if (!stepKey || stepKey === lastM3CoachKey) return;
+      lastM3CoachKey = stepKey;
+      ctx.setDialogue({
+        speaker: "samuel",
+        mood,
+        role: "Professor de Automação",
+        text,
+        autoHideMs: 0
+      });
+    }
+
     function updateGoalsUI() {
       const total = st.metalSorted + st.plasticSorted;
       if (total >= 4) st.goalSorted = true;
@@ -305,13 +381,7 @@
       elBtnFinish.disabled = doneCount < 3;
       elBtnFinish.classList.toggle("btn-pulse-guide", doneCount === 3);
       if (wasDisabled && doneCount === 3) {
-        ctx.setDialogue({
-          speaker: "samuel",
-          mood: "vibrando",
-          role: "Professor de Automação",
-          text: "Show! Todas as metas da LogiTech Minas cumpridas! Clique no botão pulsante para concluirmos a 1ª visita!",
-          autoHideMs: 8000
-        });
+        syncM3LiveCoach();
       }
     }
 
@@ -389,6 +459,7 @@
         elBadge.className = "plc-badge " + (st.running ? "run" : "stop");
         elBadge.textContent = st.running ? (st.dir === 1 ? "OPERANDO (AVANÇO)" : "OPERANDO (REVERSO)") : "AGUARDANDO PARTIDA";
       }
+      syncM3LiveCoach();
     }
 
     function setFrequency(newFreq) {

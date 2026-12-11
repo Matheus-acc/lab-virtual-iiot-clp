@@ -103,90 +103,196 @@
       return mappedTags().length >= tags.length;
     }
 
+    function duplicateAddrs() {
+      const counts = new Map();
+      tags.forEach((t) => {
+        if (t.addr) counts.set(t.addr, (counts.get(t.addr) || 0) + 1);
+      });
+      const dups = new Set();
+      counts.forEach((c, a) => {
+        if (c > 1) dups.add(a);
+      });
+      return dups;
+    }
+
+    function allTagsValid() {
+      return allTagsMapped() && duplicateAddrs().size === 0;
+    }
+
     function currentStep() {
-      if (!allTagsMapped()) return "tags";
+      if (!allTagsValid()) return "tags";
       if (!ide.downloadedOk) return "prog";
       return "test";
     }
 
     function isUnlocked(id) {
       if (id === "tags") return true;
-      if (id === "prog") return allTagsMapped();
+      if (id === "prog") return allTagsValid();
       if (id === "test") return ide.downloadedOk;
       return false;
     }
 
-    let panelTourTimer = null;
+    /* ---------- Tutor Ao Vivo (Capítulo 1): acompanha cada clique do aluno em tempo real ---------- */
+    function getChapter1LiveCoach() {
+      if (ctx.scenarioId !== "conveyor") return null;
+      if (ide.panel === "tags") {
+        const dups = duplicateAddrs();
+        if (dups.size > 0) {
+          return {
+            mood: "decepcionado",
+            text: `Opa! O endereço <strong>${Array.from(dups)[0]}</strong> está repetido. Cada botão, sensor ou saída precisa de um borne único!`
+          };
+        }
+        if (!allTagsMapped()) {
+          return {
+            mood: "apresentando",
+            text: `Escolha um endereço único para cada linha: Entradas usam <strong>%I</strong> (ex.: %I0.0 a %I0.3) e Saídas usam <strong>%Q</strong> (%Q0.0 e %Q0.1).`
+          };
+        }
+        return {
+          mood: "vibrando",
+          text: `Perfeito! Todas as tags estão sem repetição. Clique em <strong>✓ Concluir Tags</strong>!`,
+          pulse: "#btn-apply-tags"
+        };
+      }
+      if (ide.panel === "prog") {
+        const n1 = ide.networks[0];
+        const n2 = ide.networks[1];
+        const n1Ok = spec.networks[0].validate(n1, tags).ok;
+        const n2Ok = spec.networks[1].validate(n2, tags).ok;
 
-    function launchPanelGuideIfChapter1(panelId) {
-      if (ctx.scenarioId !== "conveyor" || !Lab.Tour || !Lab.Tour.start) return;
-      if (panelTourTimer) clearTimeout(panelTourTimer);
-      const guides = {
-        tags: {
-          id: "m2_c1_tags_guide_v1",
-          steps: [
-            {
-              target: ".tia-panel-scroll",
-              speaker: "samuel",
+        if (!n1Ok) {
+          if (ide.activeNetIdx !== 0) {
+            return { mood: "apresentando", text: `Volte para a aba <strong>Network 1</strong> para concluirmos a Lógica de Selo primeiro.`, pulse: '[data-net-idx="0"]' };
+          }
+          const hasBranchPairOk =
+            n1.branch.length === 2 &&
+            n1.branch.some((b) => b.op === "NA" && b.tagKey === "start") &&
+            n1.branch.some((b) => b.op === "NA" && b.tagKey === "motor");
+
+          if (n1.branch.length === 0 && !ide.branchInsertMode) {
+            return { mood: "apresentando", text: `1º passo do Selo: clique no botão <strong>┬ Paralelo</strong> para abrir o ramo em paralelo.`, pulse: "[data-toggle-branch]" };
+          }
+          if (ide.branchInsertMode && n1.branch.length < 2) {
+            return {
               mood: "apresentando",
-              text: "{nome}, aqui você liga cada botão e sensor a um borne do CLP: Entradas usam %I (%I0.0 a %I0.3) e Saídas usam %Q (%Q0.0 e %Q0.1)."
-            },
-            {
-              target: "#btn-apply-tags",
-              speaker: "samuel",
+              text:
+                n1.branch.length === 0
+                  ? `Boa! Agora clique em <strong>─┤ ├─ NA</strong> duas vezes para adicionar os 2 contatos em paralelo (Botao_Liga e Motor_Esteira).`
+                  : `Adicione mais um <strong>─┤ ├─ NA</strong> no paralelo para o contato de selo do Motor!`,
+              pulse: '[data-add="contact:NA"]'
+            };
+          }
+          if (!hasBranchPairOk) {
+            return {
+              mood: "apresentando",
+              text: `Selecione <strong>Botao_Liga</strong> em um contato do paralelo e <strong>Motor_Esteira</strong> no outro (esse é o Selo!).`
+            };
+          }
+          if (ide.branchInsertMode) {
+            return {
               mood: "vibrando",
-              text: "Escolha um endereço diferente para cada linha (sem repetir) e clique aqui para liberar a programação!"
-            }
-          ]
-        },
-        prog: {
-          id: "m2_c1_prog_guide_v1",
-          steps: [
-            {
-              target: ".tia-palette",
-              speaker: "samuel",
+              text: `Selo montado! Agora clique em <strong>✓ No paralelo</strong> para sair do ramo paralelo e continuar em série.`,
+              pulse: "[data-toggle-branch]"
+            };
+          }
+          const hasNr12 = n1.series.some((s) => s.kind === "contact" && s.op === "NA" && s.tagKey === "nr12");
+          const hasStop = n1.series.some((s) => s.kind === "contact" && s.op === "NF" && s.tagKey === "stop");
+          if (!hasNr12) {
+            const hasEmptyNA = n1.series.some((s) => s.kind === "contact" && s.op === "NA" && s.tagKey !== "nr12");
+            return {
               mood: "apresentando",
-              text: "Para montar a Lógica de Selo, clique em ┬ Paralelo, adicione 2 contatos NA (Botao_Liga e Motor_Esteira) e clique em ✓ No paralelo para sair."
-            },
-            {
-              target: ".tia-rung-canvas",
-              speaker: "samuel",
+              text: hasEmptyNA
+                ? `No contato <strong>NA</strong> em série, selecione <strong>Relé_NR12_OK</strong> (trava de segurança).`
+                : `Agora em série: clique em <strong>─┤ ├─ NA</strong> e selecione <strong>Relé_NR12_OK</strong>.`,
+              pulse: hasEmptyNA ? null : '[data-add="contact:NA"]'
+            };
+          }
+          if (!hasStop) {
+            const hasEmptyNF = n1.series.some((s) => s.kind === "contact" && s.op === "NF" && s.tagKey !== "stop");
+            return {
               mood: "apresentando",
-              text: "Depois, em série, use NA ─┤ ├─ para o que precisa estar ligado (Relé_NR12_OK) e NF ─┤/├─ para parar (Botao_Desliga). Feche com ─( )─ Bobina!"
-            },
-            {
-              target: ".tia-panel-foot",
-              speaker: "samuel",
-              mood: "vibrando",
-              text: "Se precisar de cola da ordem, clique em 💡 Dica. Ao concluir as 2 Networks, clique em ⚙ Compilar e depois em ⬇ Download!"
-            }
-          ]
-        },
-        test: {
-          id: "m2_c1_test_guide_v1",
-          steps: [
-            {
-              target: ".tia-test-block",
-              speaker: "samuel",
+              text: hasEmptyNF
+                ? `No contato <strong>NF</strong> em série, selecione <strong>Botao_Desliga</strong> para desligar o selo ao pausar.`
+                : `Agora clique em <strong>─┤/├─ NF</strong> (Normalmente Fechado) e selecione <strong>Botao_Desliga</strong>.`,
+              pulse: hasEmptyNF ? null : '[data-add="contact:NF"]'
+            };
+          }
+          if (!n1.coil || n1.coil.tagKey !== "motor") {
+            return {
               mood: "apresentando",
-              text: "Com a CPU em RUN, clique nas entradas %I (como Botao_Liga) e veja os LEDs acenderem ao vivo no CLP 3D!"
-            },
-            {
-              target: "#fio-freq",
-              speaker: "samuel",
-              mood: "vibrando",
-              text: "Aqui você testa o ajuste de segurança do inversor (40 a 50 Hz na zona verde). Depois, clique em Ir para a Fábrica 3D!"
-            }
-          ]
+              text: n1.coil
+                ? `Na <strong>Bobina</strong>, selecione <strong>Motor_Esteira</strong> para fechar a Network 1!`
+                : `Feche a Network 1 clicando em <strong>─( )─ Bobina</strong> e escolhendo <strong>Motor_Esteira</strong>!`,
+              pulse: n1.coil ? null : '[data-add="coil:0"]'
+            };
+          }
         }
-      };
-      const g = guides[panelId];
-      if (!g) return;
-      panelTourTimer = setTimeout(() => {
-        if (ide.panel === panelId && !(Lab.Tour.isActive && Lab.Tour.isActive())) {
-          Lab.Tour.start(g.id, g.steps);
+
+        if (!n2Ok) {
+          if (ide.activeNetIdx !== 1) {
+            return { mood: "vibrando", text: `Show! Network 1 pronta! Clique na aba <strong>Network 2</strong> lá em cima para programar o pistão.`, pulse: '[data-net-idx="1"]' };
+          }
+          const hasMotor = n2.series.some((s) => s.kind === "contact" && s.op === "NA" && s.tagKey === "motor");
+          const hasSensor = n2.series.some((s) => s.kind === "contact" && s.op === "NA" && s.tagKey === "sensor");
+          if (!hasMotor || !hasSensor) {
+            return {
+              mood: "apresentando",
+              text: `Na Network 2, adicione dois contatos <strong>─┤ ├─ NA</strong> em série: <strong>Motor_Esteira</strong> e <strong>Sensor_Metal_S1</strong>.`,
+              pulse: n2.series.length < 2 ? '[data-add="contact:NA"]' : null
+            };
+          }
+          if (!n2.coil || n2.coil.tagKey !== "pusher") {
+            return {
+              mood: "apresentando",
+              text: n2.coil
+                ? `Selecione <strong>Pistao_Desviador_Y1</strong> na bobina para concluir a Network 2!`
+                : `Finalize clicando em <strong>─( )─ Bobina</strong> e selecionando <strong>Pistao_Desviador_Y1</strong>!`,
+              pulse: n2.coil ? null : '[data-add="coil:0"]'
+            };
+          }
         }
-      }, 300);
+
+        if (!ide.compiledOk) {
+          return { mood: "vibrando", text: `As duas Networks estão prontas! Clique em <strong>⚙ Compilar</strong> para validar.`, pulse: "#tia-btn-compile" };
+        }
+        if (!ide.downloadedOk) {
+          return { mood: "vibrando", text: `Compilação limpa! Agora clique em <strong>⬇ Download</strong> para gravar no CLP 3D!`, pulse: "#tia-btn-download" };
+        }
+      }
+      if (ide.panel === "test") {
+        if (!ide.simOutputs.motor) {
+          return {
+            mood: "apresentando",
+            text: `o CLP está em RUN! Clique em <strong>Botao_Liga</strong> para testar o Selo e ver o LED azul do Motor acender no CLP 3D.`
+          };
+        }
+        return {
+          mood: "vibrando",
+          text: `Aí sim! O Motor ligou e ficou selado! Ajuste a frequência (40–50 Hz) se quiser e clique em <strong>🚀 Ir para a Fábrica 3D →</strong>!`
+        };
+      }
+      return null;
+    }
+
+    let lastLiveCoachKey = "";
+    function syncLiveCoach() {
+      const guide = getChapter1LiveCoach();
+      if (!guide) return;
+      if (guide.pulse) {
+        const btn = panelEl.querySelector(guide.pulse);
+        if (btn) btn.classList.add("btn-pulse-guide");
+      }
+      const key = `${ide.panel}:${guide.text}`;
+      if (key === lastLiveCoachKey) return;
+      lastLiveCoachKey = key;
+      ctx.setDialogue({
+        speaker: "samuel",
+        mood: guide.mood || "apresentando",
+        role: "Professor de Automação",
+        text: guide.text,
+        autoHideMs: 0
+      });
     }
 
     function openPanel(id) {
@@ -195,14 +301,14 @@
           speaker: "matheus",
           mood: "decepcionado",
           role: "Professor de Informática",
-          text: id === "prog" ? "Antes de programar, configure todas as tags no passo 1." : "Faça o Download do programa no passo 2 para liberar o teste.",
+          text: id === "prog" ? "Antes de programar, configure todas as tags sem repetir endereços no passo 1." : "Faça o Download do programa no passo 2 para liberar o teste.",
           autoHideMs: 5000
         });
         return;
       }
       ide.panel = id;
+      lastLiveCoachKey = "";
       render();
-      launchPanelGuideIfChapter1(id);
     }
 
     function closePanel() {
@@ -327,8 +433,8 @@
         autoHideMs: 7000
       });
       ide.panel = "test";
+      lastLiveCoachKey = "";
       render();
-      launchPanelGuideIfChapter1("test");
     }
 
     function uploadFromPlc() {
@@ -366,12 +472,15 @@
       render();
     }
 
-    /* ---------- Painel 1: Tags ---------- */
+    /* ---------- Painel 1: Tags (com validação de endereços duplicados) ---------- */
     function renderTagsPanel() {
+      const dups = duplicateAddrs();
       const rows = tags
         .map((t) => {
           const pool = t.kind === "I" ? INPUT_ADDRS : t.kind === "Q" ? OUTPUT_ADDRS : MEM_ADDRS;
           const badgeCls = t.kind === "I" ? "bg-primary" : t.kind === "Q" ? "bg-success" : "bg-warning text-dark";
+          const isDup = !!(t.addr && dups.has(t.addr));
+          const selBorder = isDup ? "border-danger bg-danger bg-opacity-10 text-danger fw-bold" : t.addr ? "" : "border-warning";
           return `
             <tr>
               <td><span class="badge ${badgeCls}">${t.kind === "I" ? "Entrada" : t.kind === "Q" ? "Saída" : "Memória"}</span></td>
@@ -380,7 +489,7 @@
                 <div class="small text-secondary">${t.hardwareNote}</div>
               </td>
               <td style="width:130px">
-                <select class="form-select form-select-sm tag-addr-sel ${t.addr ? "" : "border-warning"}" data-tag-key="${t.key}">
+                <select class="form-select form-select-sm tag-addr-sel ${selBorder}" data-tag-key="${t.key}">
                   <option value="">-- ${t.kind} --</option>
                   ${pool.map((a) => `<option value="${a}" ${t.addr === a ? "selected" : ""}>${a}</option>`).join("")}
                 </select>
@@ -389,18 +498,22 @@
         })
         .join("");
 
-      const done = allTagsMapped();
+      const valid = allTagsValid();
+      const dupList = Array.from(dups);
+      const dupBanner =
+        dupList.length > 0
+          ? `<div class="tia-msg err">⚠ Endereço duplicado (${dupList.join(", ")}): cada dispositivo precisa de um borne diferente!</div>`
+          : "";
+
       return `
         <div class="tia-panel-head">
           <div>
-            <div class="tia-panel-kicker">PASSO 1 DE 3</div>
             <h3 class="tia-panel-title">Configurar Tags</h3>
           </div>
           <button type="button" class="tia-panel-close" data-close-panel title="Fechar">✕</button>
         </div>
-        <p class="tia-panel-lead">Ligue cada botão, sensor e atuador a um borne do CLP.</p>
 
-        <div class="row g-2 mb-3">
+        <div class="row g-2 mb-2">
           <div class="col-6">
             <label class="small fw-bold text-secondary">IP (PROFINET)</label>
             <input id="inp-plc-ip" class="form-control form-control-sm" value="${ide.plcIp}" />
@@ -416,11 +529,12 @@
             <tbody>${rows}</tbody>
           </table>
         </div>
+        ${dupBanner}
 
         <div class="tia-panel-foot">
           <button type="button" id="btn-add-mem" class="btn btn-outline-secondary btn-sm">+ Memória %M</button>
-          <button type="button" id="btn-apply-tags" class="btn btn-primary fw-bold ${done ? "btn-pulse-guide" : ""}" ${done ? "" : "disabled"}>
-            ${done ? "✓ Concluir Tags" : `Faltam ${tags.length - mappedTags().length}`}
+          <button type="button" id="btn-apply-tags" class="btn btn-primary fw-bold ${valid ? "btn-pulse-guide" : ""}" ${valid ? "" : "disabled"}>
+            ${valid ? "✓ Concluir Tags" : dupList.length > 0 ? "Corrija duplicados" : `Faltam ${tags.length - mappedTags().length}`}
           </button>
         </div>
       `;
@@ -450,18 +564,22 @@
 
       const branchHtml =
         net.branch.length > 0 || ide.branchInsertMode
-          ? `<div class="tia-branch">
-               <span class="tia-branch-title">Ramo paralelo (Selo)</span>
+          ? `<div class="tia-branch ${ide.branchInsertMode ? "inserting" : ""}">
+               <span class="tia-branch-title">Paralelo (Selo)</span>
                ${
                  net.branch.length === 0
-                   ? `<span class="small text-primary">Adicione contatos para o ramo paralelo</span>`
+                   ? `<span class="small text-primary px-2">Adicione 2 contatos NA</span>`
                    : net.branch
                        .map(
                          (b, bi) => `
-                     <div class="tia-block">
-                       <button type="button" class="tia-block-del" data-del-branch="${bi}" title="Remover">×</button>
-                       <span class="tia-block-sym">${b.op === "NF" ? "─┤/├─ NF" : "─┤ ├─ NA"}</span>
-                       ${makeTagSelect(b.tagKey, `data-bind-branch="${bi}"`)}
+                     <div class="tia-branch-row">
+                       <span class="tia-branch-wire"></span>
+                       <div class="tia-block">
+                         <button type="button" class="tia-block-del" data-del-branch="${bi}" title="Remover">×</button>
+                         <span class="tia-block-sym">${b.op === "NF" ? "─┤/├─ NF" : "─┤ ├─ NA"}</span>
+                         ${makeTagSelect(b.tagKey, `data-bind-branch="${bi}"`)}
+                       </div>
+                       <span class="tia-branch-wire"></span>
                      </div>`
                        )
                        .join("")
@@ -515,16 +633,15 @@
         ? `<div class="tia-msg ${ide.lastMsg.type}">${ide.lastMsg.msg}</div>`
         : "";
 
+      const shortPlc = String(spec.plcCode || "CLP").split("•")[0].trim();
       return `
-        <div class="tia-panel-head">
-          <div>
-            <div class="tia-panel-kicker">PASSO 2 DE 3 • ${spec.plcCode}</div>
-            <h3 class="tia-panel-title">${net.title}</h3>
+        <div class="tia-panel-head compact">
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            <h3 class="tia-panel-title mb-0">${shortPlc}</h3>
+            <div class="tia-net-tabs">${tabs}</div>
           </div>
           <button type="button" class="tia-panel-close" data-close-panel title="Fechar">✕</button>
         </div>
-
-        <div class="tia-net-tabs mb-2">${tabs}</div>
 
         <div class="tia-palette">
           <button type="button" class="tia-instr-btn" data-add="contact:NA">─┤ ├─ NA</button>
@@ -632,14 +749,15 @@
       const step = currentStep();
       if (plc3d) {
         const stateOf = (id) => {
-          const done = id === "tags" ? allTagsMapped() : id === "prog" ? ide.downloadedOk : false;
+          const done = id === "tags" ? allTagsValid() : id === "prog" ? ide.downloadedOk : false;
           if (ide.panel === id) return "active";
           if (!isUnlocked(id)) return "locked";
           if (id === step && !(id === "test" && ide.panel)) return "current";
           return done ? "done" : "open";
         };
         plc3d.setHotspots({ tags: stateOf("tags"), prog: stateOf("prog"), test: stateOf("test") });
-        plc3d.setInset(ide.panel ? PANEL_W + 40 : 0);
+        const panelW = ide.panel === "prog" ? 730 : PANEL_W;
+        plc3d.setInset(ide.panel ? panelW + 32 : 0);
       }
 
       pillEl.innerHTML = `
@@ -647,10 +765,12 @@
         CPU 1215C • ${ide.plcIp} • <strong>${ide.plcRunning ? "RUN" : "STOP"}</strong>
       `;
       pillEl.classList.toggle("shifted", !!ide.panel);
+      pillEl.classList.toggle("shifted-wide", ide.panel === "prog");
 
       finishBtn.classList.toggle("hidden", !ide.downloadedOk);
       finishBtn.classList.toggle("btn-pulse-guide", ide.downloadedOk);
       finishBtn.classList.toggle("shifted", !!ide.panel);
+      finishBtn.classList.toggle("shifted-wide", ide.panel === "prog");
 
       if (ide.panel) {
         panelEl.classList.remove("hidden");
@@ -664,6 +784,7 @@
 
       updatePlc3DLeds();
       bindEvents();
+      syncLiveCoach();
     }
 
     function bindEvents() {
@@ -871,7 +992,6 @@
     }
 
     ctx.onCleanup(() => {
-      if (panelTourTimer) clearTimeout(panelTourTimer);
       hwOffs.forEach((off) => off());
       if (plc3d && plc3d.dispose) plc3d.dispose();
     });

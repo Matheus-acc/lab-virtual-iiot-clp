@@ -504,8 +504,16 @@
   left: max(420px, calc((100vw - 640px) / 2));
 }
 
+.tia-status-pill.shifted-wide {
+  left: max(390px, calc((100vw - 760px) / 2));
+}
+
 .tia-finish-btn.shifted {
   left: max(390px, calc((100vw - 640px) / 2));
+}
+
+.tia-finish-btn.shifted-wide {
+  left: max(360px, calc((100vw - 760px) / 2));
 }
 
 .tia-pill-dot {
@@ -525,7 +533,7 @@
   bottom: 28px;
   left: 50vw;
   transform: translateX(-50%);
-  z-index: 25;
+  z-index: 65;
   transition: left 0.3s ease;
 }
 
@@ -548,10 +556,63 @@
   color: #0f172a;
   border: 1px solid #cbd5e1;
   border-radius: 18px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   box-shadow: 0 22px 50px rgba(15, 23, 42, 0.3);
   animation: fadeSlideUp 0.22s ease both;
   overflow: hidden;
+  transition: width 0.22s ease;
+}
+
+.tia-panel[data-panel="prog"] {
+  width: min(730px, calc(100vw - 380px));
+}
+
+.tia-panel-head.compact {
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Ramo paralelo visualmente claro como Selo Ladder */
+.tia-panel .tia-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0 10px 0;
+  border-left: 3.5px solid #0284c7;
+  border-right: 3.5px solid #0284c7;
+  border-radius: 4px;
+  background: rgba(240, 249, 255, 0.85);
+}
+
+.tia-panel .tia-branch.inserting {
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.35);
+}
+
+.tia-panel .tia-branch-title {
+  text-align: center;
+  padding: 0 10px;
+}
+
+.tia-branch-row {
+  display: flex;
+  align-items: center;
+}
+
+.tia-branch-wire {
+  width: 14px;
+  height: 2.5px;
+  background: #0284c7;
+  flex-shrink: 0;
+}
+
+.tia-panel .tia-block {
+  padding: 5px 7px;
+}
+
+.tia-panel .tia-block-sel {
+  max-width: 148px;
+  font-size: 0.72rem;
 }
 
 .tia-panel-head {

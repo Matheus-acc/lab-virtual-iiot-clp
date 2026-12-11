@@ -268,7 +268,8 @@
     if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
       plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c1-3d-host"), "conveyor", {
         mode: "factory",
-        height: 440
+        fill: true,
+        insetRight: 400
       });
     }
 
@@ -549,7 +550,8 @@
         st.pusherExt += (0 - st.pusherExt) * Math.min(1, dt * 10);
       }
 
-      if (plant3d) {
+      const isActive = st.running || st.pusherExt > 0.2 || st.parts.length > 0;
+      if (plant3d && isActive) {
         plant3d.setFactoryState({
           running: st.running,
           dir: st.dir,
@@ -563,11 +565,13 @@
         });
       }
 
-      uiTick += dt;
-      if (uiTick >= 0.22) {
-        uiTick = 0;
-        updateGoalsUI();
-        updateControlsUI();
+      if (isActive) {
+        uiTick += dt;
+        if (uiTick >= 0.22) {
+          uiTick = 0;
+          updateGoalsUI();
+          updateControlsUI();
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -589,15 +593,13 @@
           target: "#c1-controls-tour",
           speaker: "samuel",
           mood: "apresentando",
-          title: "1. Botoeiras de Campo",
-          text: "Agora é a hora divertida, {nome}! Use Iniciar, Pausar, Inverter ou Emergência — tudo ligado às tags que você programou no TIA Portal!"
+          text: "Hora do teste real, {nome}! Controle a máquina por aqui — tudo responde ao seu Ladder."
         },
         {
           target: "#c1-goals-tour",
           speaker: "samuel",
           mood: "vibrando",
-          title: "2. Missões da Visita",
-          text: "Complete os 3 objetivos aqui na direita para liberar o botão de conclusão e avançar para a próxima empresa!"
+          text: "Complete os 3 objetivos aqui na direita para encerrar esta visita!"
         }
       ]);
     }

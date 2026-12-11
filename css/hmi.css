@@ -11,8 +11,7 @@
 
 .hmi-tablet {
   min-width: 0;
-  background: rgba(9, 16, 30, 0.9);
-  backdrop-filter: blur(12px);
+  background: rgba(9, 16, 30, 0.96);
   border: 2px solid rgba(56, 189, 248, 0.36);
   border-radius: 20px;
   padding: 18px;
@@ -267,8 +266,7 @@
 }
 
 .kpi-card {
-  background: rgba(10, 17, 31, 0.9);
-  backdrop-filter: blur(10px);
+  background: rgba(10, 17, 31, 0.95);
   border: 1px solid rgba(56, 189, 248, 0.24);
   border-radius: 14px;
   padding: 13px 15px;
@@ -292,8 +290,7 @@
 /* Checklist Gamificada Grande e Visual */
 .mission-goal-box {
   flex: 1;
-  background: rgba(10, 18, 33, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(10, 18, 33, 0.96);
   border: 1.5px solid rgba(56, 189, 248, 0.38);
   border-radius: 18px;
   padding: 20px;

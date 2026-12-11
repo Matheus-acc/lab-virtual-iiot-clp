@@ -82,17 +82,24 @@
   animation: celebrateGlow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Balão de embarque na esquerda da Home (nunca sobrepõe os sprites à direita!) */
-.launch-callout {
+@keyframes popCenterBubble {
+  0%   { opacity: 0; transform: translate(-50%, -44%) scale(0.93); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Balão de embarque CENTRALIZADO entre Samuel (esquerda) e Matheus (direita)! */
+.speech-bubble.launch-callout {
   position: absolute;
   z-index: 10;
-  left: max(36px, calc((100vw - 1380px) / 2 + 48px));
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 470px;
-  width: calc(100vw - 64px);
-  padding: 22px 24px;
-  animation: popBubble 0.38s ease both;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  max-width: 440px;
+  width: calc(100vw - 80px);
+  padding: 24px 28px;
+  border-width: 1.5px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 34px rgba(56, 189, 248, 0.25);
+  animation: popCenterBubble 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .launch-callout-actions {

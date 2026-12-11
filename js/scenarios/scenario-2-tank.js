@@ -192,7 +192,7 @@
 
           <div id="c2-3d-host"></div>
 
-          <div class="hmi-controls" style="margin-bottom:0">
+          <div class="hmi-controls" id="c2-controls-tour" style="margin-bottom:0">
             <button id="c2-btn-start" class="hmi-btn start">▶ Ligar Bomba</button>
             <button id="c2-btn-pause" class="hmi-btn pause">⏸ Pausar</button>
             <button id="c2-btn-valve" class="hmi-btn invert">⇄ Válvula XV1</button>
@@ -276,7 +276,8 @@
     if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
       plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c2-3d-host"), "tank", {
         mode: "factory",
-        height: 440
+        fill: true,
+        insetRight: 400
       });
     }
 
@@ -538,7 +539,8 @@
         updateUI();
       }
 
-      if (plant3d) {
+      const isActive = st.pumpRunning || st.valveOpen;
+      if (plant3d && isActive) {
         plant3d.setFactoryState({
           pumpRunning: st.pumpRunning,
           valveOpen: st.valveOpen,
@@ -550,11 +552,13 @@
         });
       }
 
-      uiAcc += dt;
-      if (uiAcc >= 0.22) {
-        uiAcc = 0;
-        updateGoals();
-        updateUI();
+      if (isActive) {
+        uiAcc += dt;
+        if (uiAcc >= 0.22) {
+          uiAcc = 0;
+          updateGoals();
+          updateUI();
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -569,6 +573,17 @@
       if (rafId) cancelAnimationFrame(rafId);
       if (plant3d && plant3d.dispose) plant3d.dispose();
     });
+
+    if (ctx.registerTour) {
+      ctx.registerTour("m3_factory_tank_v5", [
+        {
+          target: "#c2-controls-tour",
+          speaker: "samuel",
+          mood: "apresentando",
+          text: "Hora do teste real, {nome}! Ligue a bomba, abra a válvula e ajuste a frequência: tudo responde ao seu Ladder."
+        }
+      ]);
+    }
   }
 
   /* =========================================================================

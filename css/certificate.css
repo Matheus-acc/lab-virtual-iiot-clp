@@ -8,21 +8,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 14px;
   overflow-y: auto;
 }
 
 .cert-modal {
   width: 100%;
-  max-width: 1020px;
+  max-width: 760px;
+  max-height: calc(100vh - 28px);
   background: #0a1222;
   border: 1px solid rgba(245, 158, 11, 0.45);
-  border-radius: 20px;
-  padding: 20px;
+  border-radius: 18px;
+  padding: 14px 18px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(56, 189, 248, 0.14);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .cert-modal-top {
@@ -30,11 +31,12 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cert-modal-top h3 {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
+  margin: 0;
   color: #fde68a;
   display: flex;
   align-items: center;
@@ -43,17 +45,24 @@
 
 .cert-stage {
   width: 100%;
-  border-radius: 12px;
+  max-height: calc(100vh - 148px);
+  border-radius: 10px;
   overflow: hidden;
   border: 1px solid rgba(251, 191, 36, 0.3);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
   background: #060d1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cert-stage svg {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 152px);
   height: auto;
   display: block;
+  margin: 0 auto;
 }
 
 .cert-actions {

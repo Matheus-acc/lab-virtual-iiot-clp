@@ -259,7 +259,8 @@
     if (Lab.Models3D && Lab.Models3D.mountPlant3D) {
       plant3d = Lab.Models3D.mountPlant3D(document.getElementById("c3-3d-host"), "motor", {
         mode: "factory",
-        height: 440
+        fill: true,
+        insetRight: 400
       });
     }
 
@@ -490,7 +491,8 @@
         dir === 0 ? 0 : st.freq > 50 ? 12.5 + (st.freq - 50) * 0.65 : st.freq < 40 ? 10.8 + (40 - st.freq) * 0.25 : 9.4 + (st.freq - 40) * 0.12;
       st.currentAmp += (targetAmp - st.currentAmp) * Math.min(1, dt * 5);
 
-      if (plant3d) {
+      const isActive = dir !== 0 || !!st.reversingTo || Math.abs(st.actualRpm) > 0.5;
+      if (plant3d && isActive) {
         plant3d.setFactoryState({
           k1: st.activeContactor === "K1",
           k2: st.activeContactor === "K2",
@@ -524,11 +526,13 @@
         }
       }
 
-      uiAcc += dt;
-      if (uiAcc >= 0.22) {
-        uiAcc = 0;
-        updateGoals();
-        updateUI();
+      if (isActive) {
+        uiAcc += dt;
+        if (uiAcc >= 0.22) {
+          uiAcc = 0;
+          updateGoals();
+          updateUI();
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -543,6 +547,17 @@
       if (rafId) cancelAnimationFrame(rafId);
       if (plant3d && plant3d.dispose) plant3d.dispose();
     });
+
+    if (ctx.registerTour) {
+      ctx.registerTour("m3_factory_motor_v5", [
+        {
+          target: "#c3-controls-tour",
+          speaker: "samuel",
+          mood: "apresentando",
+          text: "Hora do teste real, {nome}! Parta, inverta o sentido e ajuste a frequência — o intertravamento K1 ⊗ K2 protege o motor."
+        }
+      ]);
+    }
   }
 
   /* =========================================================================

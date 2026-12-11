@@ -1,22 +1,37 @@
 (function (global) {
   const Lab = (global.LabIIoT = global.LabIIoT || {});
 
-  function createRenderer(containerEl, heightPx, bgHex = 0xf4f7fb) {
+  function createRenderer(containerEl, heightPx, bgHex = 0xf4f7fb, enableShadow = true) {
     if (typeof global.THREE === "undefined") return null;
     const THREE = global.THREE;
     try {
       const w = Math.max(280, containerEl.clientWidth || 680);
       const h = heightPx || 440;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.25));
       renderer.setSize(w, h);
       renderer.setClearColor(bgHex, 1);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = !!enableShadow;
+      if (enableShadow) {
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+      }
       return { renderer, w, h };
     } catch {
       return null;
     }
+  }
+
+  function disposeScene(scene) {
+    scene.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (m.map) m.map.dispose();
+          m.dispose();
+        });
+      }
+    });
   }
 
   function tagInteractive(obj, partId, label) {
@@ -100,12 +115,14 @@
      1. MODELO 3D INTERATIVO DA PLANTA EM ESTÚDIO CLARO (MISSÃO 1 e MISSÃO 3)
      ========================================================================= */
   function mountPlant3D(containerEl, type, opts = {}) {
-    const heightPx = opts.height || 460;
+    const fill = !!opts.fill;
+    const insetRight = opts.insetRight || 0;
+    let heightPx = fill ? Math.max(360, containerEl.clientHeight || global.innerHeight - 56) : opts.height || 460;
     const isFactory = opts.mode === "factory";
 
     containerEl.innerHTML = "";
     const wrap = document.createElement("div");
-    wrap.className = "viewport-3d-wrap light-studio";
+    wrap.className = "viewport-3d-wrap light-studio" + (fill ? " fill-3d" : "");
     wrap.innerHTML = `
       <div class="viewport-3d-hud">
         <div class="hud3d-left">
@@ -124,52 +141,85 @@
       fb.className = "p-4 text-center text-secondary small";
       fb.textContent = "Visualização 3D indisponível neste navegador.";
       wrap.appendChild(fb);
-      return { setState() {}, setFactoryState() {}, dispose() {} };
+      return { setState() {}, setFactoryState() {}, focus() {}, dispose() {} };
     }
 
     const THREE = global.THREE;
     const { renderer, w, h } = setup;
     wrap.insertBefore(renderer.domElement, wrap.firstChild);
     renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = `${heightPx}px`;
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = fill ? "100%" : `${heightPx}px`;
     renderer.domElement.style.display = "block";
-    renderer.domElement.style.borderRadius = "14px";
+    renderer.domElement.style.borderRadius = fill ? "0" : "14px";
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf4f7fb);
     scene.fog = new THREE.Fog(0xf4f7fb, 16, 30);
 
+    let rafId = null;
+    let lastNow = performance.now();
+    let disposed = false;
+
     const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
-    const defaultCam = { yaw: 0.48, pitch: 0.44, dist: isFactory ? 8.3 : 8.6 };
+    const defaultCam = { yaw: 0.48, pitch: 0.44, dist: isFactory ? 8.3 : 8.6, lx: 0.25, ly: 0.72, lz: 0.15 };
     let yaw = defaultCam.yaw;
     let pitch = defaultCam.pitch;
     let dist = defaultCam.dist;
+    const look = { x: defaultCam.lx, y: defaultCam.ly, z: defaultCam.lz };
+    let camGoal = null;
+
+    function applyProjection(nw) {
+      if (insetRight > 0) {
+        camera.aspect = (nw + insetRight) / heightPx;
+        camera.setViewOffset(nw + insetRight, heightPx, insetRight, 0, nw, heightPx);
+      } else {
+        camera.aspect = nw / heightPx;
+        camera.updateProjectionMatrix();
+      }
+    }
+    applyProjection(w);
 
     function updateCam() {
-      camera.position.x = dist * Math.sin(yaw) * Math.cos(pitch);
-      camera.position.y = dist * Math.sin(pitch) + 1.05;
-      camera.position.z = dist * Math.cos(yaw) * Math.cos(pitch);
-      camera.lookAt(0.25, 0.72, 0.15);
+      camera.position.x = look.x + dist * Math.sin(yaw) * Math.cos(pitch);
+      camera.position.y = look.y + dist * Math.sin(pitch) + 0.33;
+      camera.position.z = look.z + dist * Math.cos(yaw) * Math.cos(pitch);
+      camera.lookAt(look.x, look.y, look.z);
     }
     updateCam();
 
-    const resetBtn = wrap.querySelector("#hud3d-reset");
-    if (resetBtn) {
-      resetBtn.onclick = () => {
-        yaw = defaultCam.yaw;
-        pitch = defaultCam.pitch;
-        dist = defaultCam.dist;
-        updateCam();
-      };
+    // Presets de câmera por peça (zoom guiado da Missão 1)
+    const fieldFocus =
+      type === "conveyor"
+        ? { lx: 2.15, ly: 1.55, lz: 0.35, yaw: 0.55, pitch: 0.28, dist: 4.6 }
+        : type === "motor"
+          ? { lx: 2.12, ly: 0.95, lz: -0.7, yaw: 0.2, pitch: 0.35, dist: 3.7 }
+          : { lx: -0.2, ly: 0.8, lz: 0.95, yaw: 0.35, pitch: 0.3, dist: 3.5 };
+    const focusPresets = {
+      b0: { lx: -2.55, ly: 1.05, lz: 1.35, yaw: 0.35, pitch: 0.18, dist: 3.4 },
+      field: fieldFocus,
+      q1: { lx: -2.38, ly: 1.25, lz: -0.66, yaw: 0.05, pitch: 0.12, dist: 3.1 },
+      relay: { lx: -1.75, ly: 1.25, lz: -0.66, yaw: 0.05, pitch: 0.12, dist: 3.1 },
+      overview: defaultCam
+    };
+    function focus(partId) {
+      const p = focusPresets[partId] || defaultCam;
+      camGoal = { lx: p.lx, ly: p.ly, lz: p.lz, yaw: p.yaw, pitch: p.pitch, dist: p.dist };
+      wake();
     }
 
-    // Iluminação de estúdio claro 3 pontos + sombras suaves
+    const resetBtn = wrap.querySelector("#hud3d-reset");
+    if (resetBtn) {
+      resetBtn.onclick = () => focus("overview");
+    }
+
+    // Iluminação de estúdio claro 3 pontos + sombras leves (512px)
     scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.05));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
     keyLight.position.set(6, 10, 7);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.mapSize.width = 512;
+    keyLight.shadow.mapSize.height = 512;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 26;
     keyLight.shadow.camera.left = -6;
@@ -177,6 +227,11 @@
     keyLight.shadow.camera.top = 6;
     keyLight.shadow.camera.bottom = -6;
     scene.add(keyLight);
+
+    if (!isFactory) {
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+    }
 
     const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.5);
     fillLight.position.set(-5, 4, -4);
@@ -828,6 +883,8 @@
       if (type === "tank" && secondaryMat) {
         secondaryMat.color.setHex(targetState.fieldOk ? 0x0ea5e9 : 0x64748b);
       }
+      if (!isFactory) renderer.shadowMap.needsUpdate = true;
+      if (typeof wake === "function") wake();
     }
 
     function setFactoryState(next) {
@@ -912,6 +969,7 @@
           xv1RingMat.emissive.setHex(factoryState.valveOpen ? 0x059669 : 0x7f1d1d);
         }
       }
+      if (typeof wake === "function") wake();
     }
 
     setState({});
@@ -934,11 +992,15 @@
       return hits.find((hit) => hit.object && hit.object.userData && hit.object.userData.partId) || null;
     }
 
+    let lastHoverTs = 0;
+
     const onDown = (e) => {
+      camGoal = null;
       dragging = true;
       moved = false;
       lastX = e.clientX;
       lastY = e.clientY;
+      wake();
     };
 
     const onMove = (e) => {
@@ -951,9 +1013,13 @@
         lastX = e.clientX;
         lastY = e.clientY;
         updateCam();
+        wake();
         return;
       }
       if (!isFactory && opts.onInteract) {
+        const nowTs = performance.now();
+        if (nowTs - lastHoverTs < 40) return;
+        lastHoverTs = nowTs;
         const hit = updateRay(e.clientX, e.clientY);
         if (hit) {
           renderer.domElement.style.cursor = "pointer";
@@ -976,8 +1042,10 @@
 
     const onWheel = (e) => {
       e.preventDefault();
-      dist = Math.max(4.8, Math.min(13.0, dist + e.deltaY * 0.005));
+      camGoal = null;
+      dist = Math.max(2.4, Math.min(13.0, dist + e.deltaY * 0.005));
       updateCam();
+      wake();
     };
 
     const dom = renderer.domElement;
@@ -988,9 +1056,10 @@
 
     const resizeFn = () => {
       const nw = Math.max(280, containerEl.clientWidth || 680);
-      camera.aspect = nw / heightPx;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, heightPx);
+      if (fill) heightPx = Math.max(360, containerEl.clientHeight || heightPx);
+      applyProjection(nw);
+      renderer.setSize(nw, heightPx, !fill);
+      wake();
     };
     global.addEventListener("resize", resizeFn);
     let ro = null;
@@ -1001,34 +1070,108 @@
       ro.observe(containerEl);
     }
 
-    let rafId = null;
-    let lastNow = performance.now();
+    function wake() {
+      if (disposed || rafId !== null) return;
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(animate);
+    }
 
     function animate(now) {
+      rafId = null;
+      if (disposed) return;
       const dt = Math.min(0.06, (now - lastNow) / 1000);
       lastNow = now;
 
+      let stillMoving = dragging;
+
+      // Câmera guiada (zoom suave até a peça)
+      if (camGoal) {
+        const k = 1 - Math.exp(-dt * 6.5);
+        look.x += (camGoal.lx - look.x) * k;
+        look.y += (camGoal.ly - look.y) * k;
+        look.z += (camGoal.lz - look.z) * k;
+        yaw += (camGoal.yaw - yaw) * k;
+        pitch += (camGoal.pitch - pitch) * k;
+        dist += (camGoal.dist - dist) * k;
+        const err =
+          Math.abs(camGoal.lx - look.x) + Math.abs(camGoal.ly - look.y) + Math.abs(camGoal.lz - look.z) +
+          Math.abs(camGoal.yaw - yaw) + Math.abs(camGoal.pitch - pitch) + Math.abs(camGoal.dist - dist);
+        if (err < 0.004) {
+          look.x = camGoal.lx; look.y = camGoal.ly; look.z = camGoal.lz;
+          yaw = camGoal.yaw; pitch = camGoal.pitch; dist = camGoal.dist;
+          camGoal = null;
+        } else {
+          stillMoving = true;
+        }
+        updateCam();
+      }
+
       // Posições NR-12
       const targetB0Y = targetState.b0Ok ? 1.14 : 1.04;
-      b0Head.position.y += (targetB0Y - b0Head.position.y) * 0.18;
+      const dB0 = targetB0Y - b0Head.position.y;
+      if (Math.abs(dB0) > 0.0015) {
+        b0Head.position.y += dB0 * 0.18;
+        stillMoving = true;
+      } else {
+        b0Head.position.y = targetB0Y;
+      }
+
       const targetQ1Rot = targetState.q1On ? Math.PI / 2 : 0;
-      q1Handle.rotation.z += (targetQ1Rot - q1Handle.rotation.z) * 0.18;
+      const dQ1 = targetQ1Rot - q1Handle.rotation.z;
+      if (Math.abs(dQ1) > 0.002) {
+        q1Handle.rotation.z += dQ1 * 0.18;
+        stillMoving = true;
+      } else {
+        q1Handle.rotation.z = targetQ1Rot;
+      }
 
       if (animPart) {
         if (type === "conveyor") {
           const ty = targetState.fieldOk || isFactory ? 1.26 : 1.72;
-          animPart.position.y += (ty - animPart.position.y) * 0.14;
+          const d = ty - animPart.position.y;
+          if (Math.abs(d) > 0.002) {
+            animPart.position.y += d * 0.14;
+            stillMoving = true;
+          } else {
+            animPart.position.y = ty;
+          }
         } else if (type === "motor") {
           const tz = targetState.fieldOk ? -0.6 : -0.53;
-          animPart.position.z += (tz - animPart.position.z) * 0.18;
+          const d = tz - animPart.position.z;
+          if (Math.abs(d) > 0.0015) {
+            animPart.position.z += d * 0.18;
+            stillMoving = true;
+          } else {
+            animPart.position.z = tz;
+          }
         } else if (type === "tank") {
           const ry = targetState.fieldOk ? Math.PI * 1.2 : 0;
-          animPart.rotation.y += (ry - animPart.rotation.y) * 0.12;
+          const d = ry - animPart.rotation.y;
+          if (Math.abs(d) > 0.003) {
+            animPart.rotation.y += d * 0.12;
+            stillMoving = true;
+          } else {
+            animPart.rotation.y = ry;
+          }
         }
       }
 
-      // Animação contínua em Fábrica 3D (Missão 3)
+      if (!isFactory && stillMoving) {
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      // Animação contínua em Fábrica 3D (Missão 3) — dorme automaticamente quando máquina parada
       if (isFactory) {
+        const activeMachine =
+          factoryState.running ||
+          factoryState.k1 ||
+          factoryState.k2 ||
+          factoryState.pumpRunning ||
+          Math.abs(factoryState.actualRpm || 0) > 1 ||
+          !!factoryState.reversingTo ||
+          (factoryState.parts && factoryState.parts.length > 0);
+        if (activeMachine) stillMoving = true;
+
         if (type === "conveyor" && factoryState.running && !factoryState.estop && !factoryState.faultTrip) {
           const spd = (factoryState.freq / 45) * 0.55 * factoryState.dir;
           conveyorCleats.forEach((c) => {
@@ -1041,7 +1184,7 @@
           if (convFan) convFan.rotation.z += rotDelta * 2;
         }
 
-        if (type === "motor" && motorPulley) {
+        if (type === "motor" && motorPulley && Math.abs(factoryState.actualRpm || 0) > 0.5) {
           motorPulley.rotation.x += dt * ((factoryState.actualRpm || 0) / 60) * 0.7;
         }
 
@@ -1049,7 +1192,6 @@
           pumpRotor.rotation.z -= dt * (factoryState.freq * 0.25);
         }
 
-        // Vibração sutil acima de 50 Hz
         const overHz =
           (factoryState.running || factoryState.k1 || factoryState.k2 || factoryState.pumpRunning) &&
           factoryState.freq > 50 &&
@@ -1060,14 +1202,18 @@
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
+      if (stillMoving) {
+        rafId = requestAnimationFrame(animate);
+      }
     }
-    rafId = requestAnimationFrame(animate);
+    wake();
 
     return {
       setState,
       setFactoryState,
+      focus,
       dispose() {
+        disposed = true;
         if (rafId) cancelAnimationFrame(rafId);
         if (ro) ro.disconnect();
         dom.removeEventListener("pointerdown", onDown);
@@ -1075,6 +1221,7 @@
         global.removeEventListener("pointerup", onUp);
         dom.removeEventListener("wheel", onWheel);
         global.removeEventListener("resize", resizeFn);
+        disposeScene(scene);
         renderer.dispose();
       }
     };
@@ -1101,7 +1248,7 @@
     `;
     containerEl.appendChild(wrap);
 
-    const setup = createRenderer(containerEl, heightPx, 0xffffff);
+    const setup = createRenderer(containerEl, heightPx, 0xffffff, false);
     if (!setup) {
       containerEl.innerHTML = `<div class="p-3 text-center text-secondary small">CLP 3D indisponível</div>`;
       return { setLeds() {}, dispose() {} };
@@ -1118,6 +1265,8 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xffffff);
+    let rafId = null;
+    let disposed = false;
     const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 50);
     let yaw = 0.16;
     let pitch = 0.11;
@@ -1135,13 +1284,13 @@
         yaw = 0.16;
         pitch = 0.11;
         updateCam();
+        if (typeof requestRender === "function") requestRender();
       };
     }
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 1.15));
     const dl = new THREE.DirectionalLight(0xffffff, 1.2);
     dl.position.set(3, 5, 6);
-    dl.castShadow = true;
     scene.add(dl);
     const fill = new THREE.DirectionalLight(0xe0f2fe, 0.45);
     fill.position.set(-4, 2, 3);
@@ -1237,6 +1386,7 @@
         m.color.setHex(on ? 0x0284c7 : 0x64748b);
         m.emissive.setHex(on ? 0x0ea5e9 : 0x000000);
       });
+      if (typeof requestRender === "function") requestRender();
     }
 
     const raycaster = new THREE.Raycaster();
@@ -1257,6 +1407,8 @@
       return hits.length > 0;
     }
 
+    let lastPlcHoverTs = 0;
+
     const down = (e) => {
       drag = true;
       moved = false;
@@ -1273,8 +1425,12 @@
         lx = e.clientX;
         ly = e.clientY;
         updateCam();
+        requestRender();
         return;
       }
+      const nowTs = performance.now();
+      if (nowTs - lastPlcHoverTs < 45) return;
+      lastPlcHoverTs = nowTs;
       if (opts.onClickPlc && hitPlc(e.clientX, e.clientY)) {
         dom.style.cursor = "pointer";
         if (hoverBox) hoverBox.classList.remove("hidden");
@@ -1299,6 +1455,7 @@
       camera.aspect = nw / heightPx;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, heightPx);
+      requestRender();
     };
     global.addEventListener("resize", resizeFn);
     let ro = null;
@@ -1309,22 +1466,27 @@
       ro.observe(containerEl);
     }
 
-    let rafId = null;
-    function animate() {
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
+    // Renderização 100% sob demanda (0 FPS em repouso, 0% uso de GPU/CPU quando parado!)
+    function requestRender() {
+      if (disposed || rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        if (!disposed) renderer.render(scene, camera);
+      });
     }
-    rafId = requestAnimationFrame(animate);
+    requestRender();
 
     return {
       setLeds,
       dispose() {
+        disposed = true;
         if (rafId) cancelAnimationFrame(rafId);
         if (ro) ro.disconnect();
         dom.removeEventListener("pointerdown", down);
         global.removeEventListener("pointermove", move);
         global.removeEventListener("pointerup", up);
         global.removeEventListener("resize", resizeFn);
+        disposeScene(scene);
         renderer.dispose();
       }
     };

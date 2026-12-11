@@ -489,6 +489,39 @@
       `;
     }
 
+    // Estrutura persistente montada UMA ÚNICA VEZ (evita destruir/recriar WebGL a cada clique)
+    slot.innerHTML = `
+      <div class="tia-shell">
+        <div id="tia-topbar-host"></div>
+        <div class="tia-two-col">
+          <aside class="tia-plc-hero" id="tia-plc-hero">
+            <div id="tia-plc3d-host"></div>
+            <div id="tia-plc-meta-host"></div>
+          </aside>
+          <section class="tia-work-area" id="tia-work-area"></section>
+        </div>
+      </div>
+      <div id="tia-modal-host"></div>
+    `;
+
+    const topbarHost = document.getElementById("tia-topbar-host");
+    const plcMetaHost = document.getElementById("tia-plc-meta-host");
+    const workAreaHost = document.getElementById("tia-work-area");
+    const modalHost = document.getElementById("tia-modal-host");
+
+    if (Lab.Models3D && Lab.Models3D.mountPlc3D) {
+      const host3d = document.getElementById("tia-plc3d-host");
+      if (host3d) {
+        plc3d = Lab.Models3D.mountPlc3D(host3d, {
+          height: 360,
+          onClickPlc: () => {
+            ide.tagsModalOpen = true;
+            render();
+          }
+        });
+      }
+    }
+
     function render() {
       const mappedCnt = mappedTags().length;
       const diagsHtml = ide.diagnostics
@@ -500,75 +533,52 @@
         .map((t) => `<span class="tia-tag-mini ${t.addr ? "mapped" : ""}">${t.addr || "??"} ${t.name}</span>`)
         .join("");
 
-      slot.innerHTML = `
-        <div class="tia-shell">
-          <div class="tia-topbar">
-            <div class="tia-step-nav">
-              <strong class="me-2 text-dark">${spec.plcCode}</strong>
-              <button type="button" id="tia-btn-open-tags" class="tia-step-pill ${mappedCnt < tags.length ? "btn-pulse-guide" : ""}">
-                1. Tags (%I/%Q) <span class="badge ${mappedCnt === tags.length ? "bg-success" : "bg-warning text-dark"}">${mappedCnt}/${tags.length}</span>
-              </button>
-              <button type="button" class="tia-step-pill ${ide.activeView === "ob1" ? "active" : ""}" data-view="ob1">2. Programar OB1</button>
-              <button type="button" class="tia-step-pill ${ide.activeView === "live" ? "active" : ""}" data-view="live">3. Testar CLP Ao Vivo</button>
-            </div>
-
-            <div class="tia-actions">
-              <button type="button" id="tia-btn-compile" class="tia-btn compile">⚙ Compilar</button>
-              <button type="button" id="tia-btn-download" class="tia-btn download ${ide.compiledOk && !ide.downloadedOk ? "btn-pulse-guide" : ""}">⬇ Download p/ CLP</button>
-              <button type="button" id="tia-btn-upload" class="tia-btn upload">⬆ Upload</button>
-              <button type="button" id="tia-btn-finish" class="btn btn-success btn-sm fw-bold ${ide.downloadedOk ? "btn-pulse-guide" : ""}" ${
-                ide.downloadedOk ? "" : "disabled"
-              }>🚀 Ir p/ Fábrica 3D →</button>
-            </div>
+      topbarHost.innerHTML = `
+        <div class="tia-topbar">
+          <div class="tia-step-nav">
+            <strong class="me-2 text-dark">${spec.plcCode}</strong>
+            <button type="button" id="tia-btn-open-tags" class="tia-step-pill ${mappedCnt < tags.length ? "btn-pulse-guide" : ""}">
+              1. Tags (%I/%Q) <span class="badge ${mappedCnt === tags.length ? "bg-success" : "bg-warning text-dark"}">${mappedCnt}/${tags.length}</span>
+            </button>
+            <button type="button" class="tia-step-pill ${ide.activeView === "ob1" ? "active" : ""}" data-view="ob1">2. Programar OB1</button>
+            <button type="button" class="tia-step-pill ${ide.activeView === "live" ? "active" : ""}" data-view="live">3. Testar CLP Ao Vivo</button>
           </div>
 
-          <div class="tia-two-col">
-            <aside class="tia-plc-hero" id="tia-plc-hero">
-              <div id="tia-plc3d-host"></div>
-
-              <div class="tia-plc-meta-card">
-                <div class="tia-plc-status-row">
-                  <span><strong>CPU 1215C</strong> • IP <code>${ide.plcIp}</code></span>
-                  <span class="badge ${ide.plcRunning ? "bg-success" : "bg-warning text-dark"}">${ide.plcRunning ? "RUN ✓" : "STOP"}</span>
-                </div>
-                <button type="button" id="tia-plc-cfg-btn" class="btn btn-outline-primary btn-sm fw-bold w-100">
-                  ⚙ Configurar Tags (%I/%Q/%M) &amp; IP no CLP
-                </button>
-                <div class="tia-tag-preview">${miniTags}</div>
-              </div>
-            </aside>
-
-            <section class="tia-work-area" id="tia-work-area">
-              ${ide.activeView === "live" ? renderLiveView() : renderOb1View()}
-
-              <div class="tia-diagnostics">
-                <strong class="text-primary">Diagnóstico do Compilador</strong>
-                <div class="tia-diag-list">${diagsHtml}</div>
-              </div>
-            </section>
+          <div class="tia-actions">
+            <button type="button" id="tia-btn-compile" class="tia-btn compile">⚙ Compilar</button>
+            <button type="button" id="tia-btn-download" class="tia-btn download ${ide.compiledOk && !ide.downloadedOk ? "btn-pulse-guide" : ""}">⬇ Download p/ CLP</button>
+            <button type="button" id="tia-btn-upload" class="tia-btn upload">⬆ Upload</button>
+            <button type="button" id="tia-btn-finish" class="btn btn-success btn-sm fw-bold ${ide.downloadedOk ? "btn-pulse-guide" : ""}" ${
+              ide.downloadedOk ? "" : "disabled"
+            }>🚀 Ir p/ Fábrica 3D →</button>
           </div>
         </div>
-        ${renderTagsModal()}
       `;
 
-      if (plc3d && plc3d.dispose) {
-        plc3d.dispose();
-        plc3d = null;
-      }
-      if (Lab.Models3D && Lab.Models3D.mountPlc3D) {
-        const host3d = document.getElementById("tia-plc3d-host");
-        if (host3d) {
-          plc3d = Lab.Models3D.mountPlc3D(host3d, {
-            height: 360,
-            onClickPlc: () => {
-              ide.tagsModalOpen = true;
-              render();
-            }
-          });
-          updatePlc3DLeds();
-        }
-      }
+      plcMetaHost.innerHTML = `
+        <div class="tia-plc-meta-card">
+          <div class="tia-plc-status-row">
+            <span><strong>CPU 1215C</strong> • IP <code>${ide.plcIp}</code></span>
+            <span class="badge ${ide.plcRunning ? "bg-success" : "bg-warning text-dark"}">${ide.plcRunning ? "RUN ✓" : "STOP"}</span>
+          </div>
+          <button type="button" id="tia-plc-cfg-btn" class="btn btn-outline-primary btn-sm fw-bold w-100">
+            ⚙ Configurar Tags (%I/%Q/%M) &amp; IP no CLP
+          </button>
+          <div class="tia-tag-preview">${miniTags}</div>
+        </div>
+      `;
 
+      workAreaHost.innerHTML = `
+        ${ide.activeView === "live" ? renderLiveView() : renderOb1View()}
+        <div class="tia-diagnostics">
+          <strong class="text-primary">Diagnóstico do Compilador</strong>
+          <div class="tia-diag-list">${diagsHtml}</div>
+        </div>
+      `;
+
+      modalHost.innerHTML = renderTagsModal();
+
+      updatePlc3DLeds();
       bindEvents();
     }
 
@@ -753,22 +763,19 @@
           target: "#tia-plc-hero",
           speaker: "matheus",
           mood: "apresentando",
-          title: "1. CLP 3D CPU 1215C",
-          text: "Olá, {nome}! Aqui está o seu CLP em 3D. Clique nele (ou no botão azul abaixo dele) para configurar os endereços %I, %Q e %M e o IP!"
+          text: "{nome}, clique no CLP 3D para definir os endereços das entradas (%I) e saídas (%Q)."
         },
         {
           target: "#tia-work-area",
           speaker: "matheus",
           mood: "apresentando",
-          title: "2. Programação em Fundo Branco",
-          text: "Com as tags configuradas, monte cada Network clicando em Contato NA, NF, Selo e Bobina aqui na direita — tudo claro e direto!"
+          text: "Depois, monte a lógica clicando nos contatos NA, NF, Selo e Bobina aqui."
         },
         {
           target: "#tia-btn-download",
           speaker: "matheus",
           mood: "vibrando",
-          title: "3. Compilar, Baixar e Testar",
-          text: "Compile (0 Erros) e faça o Download para acender o LED RUN verde no CLP 3D e liberar os testes em 3D na Missão 3!"
+          text: "Compile e clique em Download para colocar o CLP em RUN e liberar a Fábrica 3D!"
         }
       ]);
     }

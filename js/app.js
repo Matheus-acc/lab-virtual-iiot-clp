@@ -270,6 +270,9 @@
         if (confirm("Reiniciar todo o progresso e voltar ao Capítulo 1?")) {
           Lab.State.resetProgress();
           if (Lab.Tour) Lab.Tour.resetAll();
+          try {
+            localStorage.removeItem("lab_story_seen_v1");
+          } catch {}
           render();
         }
       };
@@ -685,6 +688,24 @@
     let pendingDialogue = null;
     let modalWaitBound = false;
     let tourScheduled = false;
+    let storyActive = false;
+    let deferredTour = null;
+
+    const STORY_KEY = "lab_story_seen_v1";
+    const loadStoriesSeen = () => {
+      try {
+        return JSON.parse(localStorage.getItem(STORY_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    };
+    const markStorySeen = (id) => {
+      try {
+        const m = loadStoriesSeen();
+        m[id] = true;
+        localStorage.setItem(STORY_KEY, JSON.stringify(m));
+      } catch {}
+    };
 
     const isModalOpen = () => {
       const m = $("modal-overlay");
@@ -724,7 +745,7 @@
 
     const setDialogue = (payload) => {
       if (canceled || !payload) return;
-      if (mounting) {
+      if (mounting || storyActive) {
         pendingDialogue = payload;
         return;
       }
@@ -734,7 +755,7 @@
           modalWaitBound = true;
           onModalDismissed(() => {
             modalWaitBound = false;
-            if (tourScheduled || (Lab.Tour && Lab.Tour.isActive && Lab.Tour.isActive())) return;
+            if (storyActive || tourScheduled || (Lab.Tour && Lab.Tour.isActive && Lab.Tour.isActive())) return;
             const d = pendingDialogue;
             pendingDialogue = null;
             flushDialogue(d);
@@ -790,8 +811,12 @@
       }
       if (Lab.Tour && steps && steps.length) {
         tourScheduled = true;
+        if (storyActive) {
+          deferredTour = { tourId, steps };
+          return;
+        }
         const startIfModalClosed = () => {
-          if (canceled) return;
+          if (canceled || storyActive) return;
           if (isModalOpen()) {
             onModalDismissed(() => launchTour(tourId, steps, false));
           } else {
@@ -806,8 +831,60 @@
       }
     };
 
+    // Historinha obrigatória antes das Missões 1 e 2 para contextualizar o objetivo técnico
+    const storySpec = mission.story || null;
+    const storyId = storySpec ? `${sc.id}_${mission.id}` : null;
+    const shouldShowStory = Boolean(storySpec && !loadStoriesSeen()[storyId]);
+    if (shouldShowStory) {
+      storyActive = true;
+    }
+
+    function openStoryOverlay() {
+      if (canceled || !storySpec) return;
+      const existing = document.getElementById("story-brief-overlay");
+      if (existing) existing.remove();
+      const spk = storySpec.speaker || "samuel";
+      const imgSrc = Lab.Sprites && Lab.Sprites.getImageSrc ? Lab.Sprites.getImageSrc(spk, "apresentando") : "assets/characters/samuel-apresentando.png";
+      const wrap = document.createElement("div");
+      wrap.id = "story-brief-overlay";
+      wrap.className = "story-overlay";
+      wrap.innerHTML = `
+        <div class="story-card">
+          <img src="${imgSrc}" alt="Professor" class="story-char" />
+          <div class="story-body">
+            <span class="story-kicker">${storySpec.kicker || sc.company}</span>
+            <h3 class="story-title">${storySpec.title}</h3>
+            <p class="story-text">${storySpec.text}</p>
+            <div class="story-actions">
+              <button type="button" id="btn-story-go" class="btn-cta btn-pulse-guide" style="padding:12px 26px;font-size:0.94rem">
+                Entendi, vamos lá! ▶
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      activeCleanups.push(() => wrap.remove());
+
+      document.getElementById("btn-story-go").onclick = () => {
+        markStorySeen(storyId);
+        wrap.remove();
+        storyActive = false;
+        if (deferredTour) {
+          const dt = deferredTour;
+          deferredTour = null;
+          setTimeout(() => launchTour(dt.tourId, dt.steps, false), 140);
+        } else if (pendingDialogue) {
+          const d = pendingDialogue;
+          pendingDialogue = null;
+          flushDialogue(d);
+        }
+      };
+    }
+
     activeCleanups.push(() => {
       canceled = true;
+      storyActive = false;
       pendingDialogue = null;
     });
 
@@ -826,7 +903,14 @@
         registerTour
       });
       mounting = false;
-      if (pendingDialogue && !tourScheduled) {
+      if (shouldShowStory) {
+        if (isModalOpen()) {
+          onModalDismissed(() => openStoryOverlay());
+        } else {
+          const stTimer = setTimeout(() => openStoryOverlay(), 160);
+          activeCleanups.push(() => clearTimeout(stTimer));
+        }
+      } else if (pendingDialogue && !tourScheduled) {
         const d = pendingDialogue;
         pendingDialogue = null;
         setDialogue(d);

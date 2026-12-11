@@ -505,7 +505,7 @@
 }
 
 .tia-status-pill.shifted-wide {
-  left: max(390px, calc((100vw - 760px) / 2));
+  left: max(220px, calc((100vw - 950px) / 2));
 }
 
 .tia-finish-btn.shifted {
@@ -513,7 +513,7 @@
 }
 
 .tia-finish-btn.shifted-wide {
-  left: max(360px, calc((100vw - 760px) / 2));
+  left: max(220px, calc((100vw - 950px) / 2));
 }
 
 .tia-pill-dot {
@@ -564,7 +564,30 @@
 }
 
 .tia-panel[data-panel="prog"] {
-  width: min(730px, calc(100vw - 380px));
+  width: min(920px, calc(100vw - 260px));
+}
+
+/* Trilho Ladder sempre em linha única horizontal (nunca quebra a bobina para baixo!) */
+.tia-panel .tia-rung-canvas {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 5px;
+  padding: 16px 12px;
+}
+
+.tia-panel .tia-wire {
+  width: 10px;
+}
+
+.tia-panel .tia-block {
+  padding: 5px 6px;
+  flex-shrink: 0;
+}
+
+.tia-panel .tia-block-sel {
+  max-width: 132px;
+  font-size: 0.71rem;
 }
 
 .tia-panel-head.compact {
@@ -780,4 +803,74 @@
   right: 16px;
   top: auto;
   bottom: 16px;
+}
+
+/* =========================================================================
+   HISTORINHA OBRIGATÓRIA DE CONTEXTO (ANTES DAS MISSÕES 1 E 2)
+   ========================================================================= */
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(4, 9, 20, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeSlideUp 0.22s ease both;
+}
+
+.story-card {
+  width: min(680px, calc(100vw - 40px));
+  background: rgba(9, 17, 32, 0.98);
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  border-radius: 22px;
+  padding: 24px 28px 22px 18px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8), 0 0 32px rgba(56, 189, 248, 0.18);
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.story-char {
+  width: 150px;
+  height: 196px;
+  object-fit: contain;
+  object-position: bottom center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
+}
+
+.story-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.story-kicker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+  margin-bottom: 6px;
+}
+
+.story-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 10px;
+}
+
+.story-text {
+  font-size: 0.96rem;
+  line-height: 1.56;
+  color: #cbd5e1;
+  margin: 0 0 18px;
+}
+
+.story-actions {
+  display: flex;
+  justify-content: flex-end;
 }

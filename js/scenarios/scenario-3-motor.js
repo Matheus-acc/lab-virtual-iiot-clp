@@ -587,8 +587,30 @@
       text: "Vamos garantir exclusão mútua entre K1 e K2!"
     },
     missions: [
-      { id: "m1", title: "3D & CCM NR-12", subtitle: "Motor 3D, térmico FT1 e chave 380V", mount: mountMission1 },
-      { id: "m2", title: "IDE CLP (Intertravamento)", subtitle: "Tags e K1 ⊗ K2 no TIA Portal", mount: mountMission2 },
+      {
+        id: "m1",
+        title: "3D & CCM NR-12",
+        subtitle: "Motor 3D, térmico FT1 e chave 380V",
+        story: {
+          speaker: "samuel",
+          kicker: "METALFORÇA MOTORES • MISSÃO 1",
+          title: "Por que o motor parou?",
+          text: "Na semana passada, um operador tentou inverter este motor 380V direto e o relé térmico FT1 desarmou para evitar a queima. Vamos destravar a emergência, rearmar o relé térmico FT1, energizar o CCM e liberar o sinal seguro para o CLP."
+        },
+        mount: mountMission1
+      },
+      {
+        id: "m2",
+        title: "IDE CLP (Intertravamento)",
+        subtitle: "Tags e K1 ⊗ K2 no TIA Portal",
+        story: {
+          speaker: "matheus",
+          kicker: "METALFORÇA MOTORES • MISSÃO 2",
+          title: "Evitando curto-circuito no CLP",
+          text: "Se os contatores Horário (K1) e Reverso (K2) fecharem juntos, dá curto entre fases! Vamos programar o <strong>Intertravamento Cruzado</strong>: na <strong>Network 1</strong>, K1 só liga se K2 estiver desligado; na <strong>Network 2</strong>, fazemos a trava inversa para K2!"
+        },
+        mount: mountMission2
+      },
       { id: "m3", title: "Operação na Fábrica", subtitle: "Reversão segura e rampa por zero", mount: mountMission3 }
     ]
   });

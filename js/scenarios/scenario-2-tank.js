@@ -615,8 +615,30 @@
       text: "Vamos integrar todo o conhecimento no Tanque TQ-02!"
     },
     missions: [
-      { id: "m1", title: "3D & Skid NR-12", subtitle: "Tanque 3D, sucção V_SUC e relé", mount: mountMission1 },
-      { id: "m2", title: "IDE CLP (Processo)", subtitle: "Histerese, XV1 e faixa 40–50 Hz", mount: mountMission2 },
+      {
+        id: "m1",
+        title: "3D & Skid NR-12",
+        subtitle: "Tanque 3D, sucção V_SUC e relé",
+        story: {
+          speaker: "samuel",
+          kicker: "HIDRAQUÍMICA INDUSTRIAL • MISSÃO 1",
+          title: "Protegendo a bomba antes de ligar",
+          text: "O tanque químico TQ-02 está com a válvula de sucção fechada. Se ligarmos a motobomba a seco, ela cavita e queima! Primeiro vamos destravar a emergência, abrir o volante da sucção para encher a tubulação, ligar o disjuntor e armar o relé NR-12."
+        },
+        mount: mountMission1
+      },
+      {
+        id: "m2",
+        title: "IDE CLP (Processo)",
+        subtitle: "Histerese, XV1 e faixa 40–50 Hz",
+        story: {
+          speaker: "matheus",
+          kicker: "HIDRAQUÍMICA INDUSTRIAL • MISSÃO 2",
+          title: "Automação completa do Tanque TQ-02",
+          text: "Agora juntamos tudo! Na <strong>Network 1</strong>, a bomba enche o tanque e corta sozinha em 85% para não transbordar. Na <strong>Network 2</strong>, a válvula de esvaziamento XV1 só abre se houver líquido. Na <strong>Network 3</strong>, vigiamos a faixa segura (40–50 Hz) com alarme!"
+        },
+        mount: mountMission2
+      },
       { id: "m3", title: "Operação na Fábrica", subtitle: "Tanque TQ-02 ao vivo", mount: mountMission3 }
     ]
   });

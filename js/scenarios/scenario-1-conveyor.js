@@ -697,8 +697,30 @@
       text: "Vamos colocar a esteira da LogiTech Minas em operação segura!"
     },
     missions: [
-      { id: "m1", title: "3D & Segurança NR-12", subtitle: "Esteira 3D, cogumelo, grade e relé", mount: mountMission1 },
-      { id: "m2", title: "IDE CLP (Selo)", subtitle: "Tags manuais e Ladder no TIA Portal", mount: mountMission2 },
+      {
+        id: "m1",
+        title: "3D & Segurança NR-12",
+        subtitle: "Esteira 3D, cogumelo, proteção e relé",
+        story: {
+          speaker: "samuel",
+          kicker: "LOGITECH MINAS • MISSÃO 1",
+          title: "Por que ligar a segurança primeiro?",
+          text: "A esteira de triagem da LogiTech Minas foi parada após uma manutenção. Antes de programar ou ligar qualquer motor, a norma NR-12 exige validar a segurança física: destravar a emergência, fechar a proteção acrílica, energizar o painel em 24V e armar o relé de segurança."
+        },
+        mount: mountMission1
+      },
+      {
+        id: "m2",
+        title: "IDE CLP (Selo)",
+        subtitle: "Tags manuais e Ladder no TIA Portal",
+        story: {
+          speaker: "matheus",
+          kicker: "LOGITECH MINAS • MISSÃO 2",
+          title: "O que vamos programar no CLP?",
+          text: "Agora vamos ensinar o cérebro da esteira! Na <strong>Network 1</strong>, criamos a <strong>Lógica de Selo</strong> para o motor continuar rodando após o pulso de Ligar. Na <strong>Network 2</strong>, quando o sensor detectar uma peça metálica indesejada, o pistão vai empurrá-la para fora da linha!"
+        },
+        mount: mountMission2
+      },
       { id: "m3", title: "Operação na Fábrica", subtitle: "Esteira ao vivo e metas de campo", mount: mountMission3 }
     ]
   });

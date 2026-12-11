@@ -606,8 +606,16 @@
         story: {
           speaker: "matheus",
           kicker: "METALFORÇA MOTORES • MISSÃO 2",
-          title: "Evitando curto-circuito no CLP",
-          text: "Se os contatores Horário (K1) e Reverso (K2) fecharem juntos, dá curto entre fases! Vamos programar o <strong>Intertravamento Cruzado</strong>: na <strong>Network 1</strong>, K1 só liga se K2 estiver desligado; na <strong>Network 2</strong>, fazemos a trava inversa para K2!"
+          pages: [
+            {
+              title: "Segurança OK — hora de programar o motor!",
+              text: "Ótimo! Já liberamos a proteção térmica e energizamos o painel elétrico. Agora vamos conectar o <strong>CLP</strong> aos botões de comando para controlar quando o motor gira para um lado ou para o outro com segurança."
+            },
+            {
+              title: "Evitando curto-circuito no CLP",
+              text: "Se os contatores Horário (K1) e Reverso (K2) fecharem juntos, dá curto entre fases! Vamos programar o <strong>Intertravamento Cruzado</strong>: na <strong>Network 1</strong>, K1 só liga se K2 estiver desligado; na <strong>Network 2</strong>, fazemos a trava inversa para K2!"
+            }
+          ]
         },
         mount: mountMission2
       },

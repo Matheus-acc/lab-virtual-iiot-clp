@@ -287,8 +287,21 @@
       }
     ];
 
+    const CEREMONY_SEEN_KEY = "lab_ceremony_seen_v1";
+    let ceremonySeen = false;
+    try {
+      ceremonySeen = localStorage.getItem(CEREMONY_SEEN_KEY) === "1";
+    } catch {}
+
     let step = 0; // 0..3 diálogo | 4 pop-up do presente
     let activeTw = null;
+
+    function markCeremonySeen() {
+      ceremonySeen = true;
+      try {
+        localStorage.setItem(CEREMONY_SEEN_KEY, "1");
+      } catch {}
+    }
 
     function destroy() {
       if (activeTw) activeTw.cancel();
@@ -298,6 +311,7 @@
     function render() {
       if (activeTw) activeTw.cancel();
       const isGift = step >= lines.length;
+      if (isGift) markCeremonySeen();
       const cur = isGift ? null : lines[step];
 
       const samMood = isGift ? "vibrando" : cur.moodSam;
@@ -345,8 +359,8 @@
                    </div>
                    <div id="cine-dialogue-text" class="cine-dialogue-text"></div>
                    <div class="cine-dialogue-actions">
-                     <button type="button" id="cer-skip" class="btn-ghost btn-sm">Pular p/ Presente »</button>
-                     <button type="button" id="cer-next" class="btn-cta btn-pulse-guide" style="padding:10px 22px;font-size:0.9rem">
+                     ${ceremonySeen ? '<button type="button" id="cer-skip" class="btn-ghost btn-sm">Pular p/ Presente »</button>' : "<span></span>"}
+                     <button type="button" id="cer-next" class="btn-cta btn-pulse-guide ${ceremonySeen ? "" : "hidden"}" style="padding:10px 22px;font-size:0.9rem">
                        ${step === lines.length - 1 ? "Revelar Presente 🎁" : "Continuar ›"}
                      </button>
                    </div>
@@ -364,23 +378,35 @@
         };
       } else {
         const txtEl = document.getElementById("cine-dialogue-text");
+        const nextBtn = document.getElementById("cer-next");
+        const skipBtn = document.getElementById("cer-skip");
         if (Lab.Sprites && Lab.Sprites.typewrite) {
-          activeTw = Lab.Sprites.typewrite(txtEl, cur.text, { speedMs: 19 });
+          activeTw = Lab.Sprites.typewrite(txtEl, cur.text, {
+            speedMs: 19,
+            onDone: () => {
+              if (nextBtn) nextBtn.classList.remove("hidden");
+            }
+          });
         } else {
           txtEl.innerHTML = cur.text;
+          if (nextBtn) nextBtn.classList.remove("hidden");
         }
-        document.getElementById("cer-skip").onclick = () => {
-          step = lines.length;
-          render();
-        };
-        document.getElementById("cer-next").onclick = () => {
-          if (activeTw && !activeTw.isDone()) {
-            activeTw.finishNow();
-            return;
-          }
-          step++;
-          render();
-        };
+        if (skipBtn) {
+          skipBtn.onclick = () => {
+            step = lines.length;
+            render();
+          };
+        }
+        if (nextBtn) {
+          nextBtn.onclick = () => {
+            if (activeTw && !activeTw.isDone()) {
+              activeTw.finishNow();
+              return;
+            }
+            step++;
+            render();
+          };
+        }
       }
     }
 

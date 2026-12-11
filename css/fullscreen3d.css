@@ -577,7 +577,18 @@
 }
 
 .tia-panel .tia-wire {
-  width: 10px;
+  width: 12px;
+}
+
+/* Fio imediatamente antes da Bobina estica continuamente até conectar nela (sem espaço vazio!) */
+.tia-panel .tia-wire:has(+ .tia-block.coil) {
+  flex: 1 1 18px;
+  width: auto;
+  min-width: 18px;
+}
+
+.tia-panel .tia-block.coil {
+  margin-left: 0;
 }
 
 .tia-panel .tia-block {

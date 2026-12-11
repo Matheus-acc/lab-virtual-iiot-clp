@@ -401,8 +401,9 @@
       if (f === st.freq) return;
       st.freq = f;
       const safe = isSafe(st.freq);
-      if (st.pumpRunning && !safe) st.wasOutBand = true;
-      else if (safe && st.wasOutBand) {
+      if (!safe) {
+        st.wasOutBand = true;
+      } else if (safe && st.wasOutBand) {
         st.wasOutBand = false;
         st.outBandSec = 0;
         st.goalBandHandled = true;
@@ -634,8 +635,16 @@
         story: {
           speaker: "matheus",
           kicker: "HIDRAQUÍMICA INDUSTRIAL • MISSÃO 2",
-          title: "Automação completa do Tanque TQ-02",
-          text: "Agora juntamos tudo! Na <strong>Network 1</strong>, a bomba enche o tanque e corta sozinha em 85% para não transbordar. Na <strong>Network 2</strong>, a válvula de esvaziamento XV1 só abre se houver líquido. Na <strong>Network 3</strong>, vigiamos a faixa segura (40–50 Hz) com alarme!"
+          pages: [
+            {
+              title: "Linha pronta — vamos automatizar o tanque!",
+              text: "Perfeito! A válvula de sucção já está aberta e o painel energizado. Agora vamos conectar o <strong>CLP</strong> aos sensores de nível, à motobomba e à válvula de saída para que o tanque encha e esvazie sozinho sem riscos."
+            },
+            {
+              title: "Automação completa do Tanque TQ-02",
+              text: "Na <strong>Network 1</strong>, a bomba enche o tanque e corta sozinha em 85% para não transbordar. Na <strong>Network 2</strong>, a válvula de esvaziamento XV1 só abre se houver líquido. Na <strong>Network 3</strong>, vigiamos a faixa segura (40–50 Hz) com alarme!"
+            }
+          ]
         },
         mount: mountMission2
       },

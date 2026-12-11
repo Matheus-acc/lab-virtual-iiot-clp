@@ -716,8 +716,16 @@
         story: {
           speaker: "matheus",
           kicker: "LOGITECH MINAS • MISSÃO 2",
-          title: "O que vamos programar no CLP?",
-          text: "Agora vamos ensinar o cérebro da esteira! Na <strong>Network 1</strong>, criamos a <strong>Lógica de Selo</strong> para o motor continuar rodando após o pulso de Ligar. Na <strong>Network 2</strong>, quando o sensor detectar uma peça metálica indesejada, o pistão vai empurrá-la para fora da linha!"
+          pages: [
+            {
+              title: "Agora vamos ligar o cérebro da esteira!",
+              text: "Mandou bem! Na etapa anterior tiramos as travas de segurança e ligamos a energia do painel. Agora vamos configurar o <strong>CLP</strong> (o computador industrial) e conectar os botões e sensores dele à esteira da fábrica."
+            },
+            {
+              title: "O que vamos programar no CLP?",
+              text: "Na <strong>Network 1</strong>, criamos a <strong>Lógica de Selo</strong> para a esteira continuar girando depois que você solta o botão Ligar. Na <strong>Network 2</strong>, quando o sensor detectar uma peça de metal indesejada, o pistão vai empurrá-la para fora da linha!"
+            }
+          ]
         },
         mount: mountMission2
       },

@@ -33,6 +33,7 @@
       compiledOk: false,
       downloadedOk: false,
       plcRunning: false,
+      liveTestPassed: false,
       lastMsg: null, // { type, msg }
       downloadedSnapshot: savedProg
         ? JSON.stringify({ ip: savedProg.ip, tags: savedProg.tagMap || savedMap || {}, networks: savedProg.networks })
@@ -366,6 +367,11 @@
       if (Lab.PlcRuntime && Lab.PlcRuntime.scan) {
         Lab.PlcRuntime.scan(ide.networks, tags, ide.simInputs, ide.simOutputs, ide.simFreq);
       }
+      if (ide.downloadedOk && !ide.liveTestPassed) {
+        if (ctx.scenarioId === "conveyor" && ide.simOutputs.motor) ide.liveTestPassed = true;
+        else if (ctx.scenarioId === "motor" && (ide.simOutputs.k1 || ide.simOutputs.k2)) ide.liveTestPassed = true;
+        else if (ctx.scenarioId === "tank" && ide.simOutputs.alarm) ide.liveTestPassed = true;
+      }
       updatePlc3DLeds();
     }
 
@@ -469,6 +475,7 @@
       ide.downloadedSnapshot = JSON.stringify({ ip: ide.plcIp, tags: mapObj, networks: programSnapshot.networks });
       ide.downloadedOk = true;
       ide.plcRunning = true;
+      ide.liveTestPassed = false;
       ide.lastMsg = { type: "ok", msg: `Download concluído → CPU ${ide.plcIp} em RUN.` };
       evalLiveScan();
       ctx.setDialogue({
@@ -788,8 +795,10 @@
             </button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-goto-panel="prog">← Programa</button>
           </div>
-          <button type="button" id="tia-panel-finish" class="btn-cta btn-pulse-guide" style="padding:10px 20px;font-size:0.88rem">
-            🚀 Ir para a Fábrica 3D →
+          <button type="button" id="tia-panel-finish" class="${ide.liveTestPassed ? "btn-cta btn-pulse-guide" : "btn btn-secondary"}" style="padding:10px 20px;font-size:0.88rem" ${
+            ide.liveTestPassed ? "" : "disabled"
+          }>
+            ${ide.liveTestPassed ? "🚀 Ir para a Fábrica 3D →" : "🔒 Faça o teste acima primeiro"}
           </button>
         </div>
       `;
@@ -818,8 +827,8 @@
       pillEl.classList.toggle("shifted", !!ide.panel);
       pillEl.classList.toggle("shifted-wide", ide.panel === "prog");
 
-      // Quando o painel de Teste está aberto, o botão de concluir fica dentro do rodapé do painel (zero sobreposição com o Prof. Samuel!)
-      const showFloatingFinish = ide.downloadedOk && ide.panel !== "test";
+      // Só exibe botão flutuante se já concluiu o miniteste ao vivo e fechou o painel de Teste
+      const showFloatingFinish = ide.downloadedOk && ide.liveTestPassed && ide.panel !== "test";
       finishBtn.classList.toggle("hidden", !showFloatingFinish);
       finishBtn.classList.toggle("btn-pulse-guide", showFloatingFinish);
       finishBtn.classList.toggle("shifted", !!ide.panel);
@@ -998,7 +1007,7 @@
       const panelFinishBtn = document.getElementById("tia-panel-finish");
       if (panelFinishBtn) {
         panelFinishBtn.onclick = () => {
-          if (ide.downloadedOk) ctx.complete(90, spec.completeModalHtml);
+          if (ide.downloadedOk && ide.liveTestPassed) ctx.complete(90, spec.completeModalHtml);
         };
       }
       panelEl.querySelectorAll(".fio-toggle-in").forEach((b) => {
@@ -1011,8 +1020,13 @@
       const fioFreq = document.getElementById("fio-freq");
       if (fioFreq) {
         fioFreq.oninput = (e) => {
+          const prevPassed = ide.liveTestPassed;
           ide.simFreq = Number(e.target.value);
           evalLiveScan();
+          if (!prevPassed && ide.liveTestPassed) {
+            render();
+            return;
+          }
           const lbl = panelEl.querySelector(".tia-test-label strong");
           if (lbl) {
             const safe = ide.simFreq >= 40 && ide.simFreq <= 50;
@@ -1028,7 +1042,7 @@
     }
 
     finishBtn.onclick = () => {
-      if (ide.downloadedOk) ctx.complete(90, spec.completeModalHtml);
+      if (ide.downloadedOk && ide.liveTestPassed) ctx.complete(90, spec.completeModalHtml);
     };
 
     const hwOffs = [];

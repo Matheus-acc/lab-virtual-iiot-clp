@@ -11,7 +11,7 @@
       panelCode: "QGBT-01 • ESTEIRA LOGITECH",
       topicPrefix: "senai/linha1",
       introSpeech:
-        "Bem-vindo à 1ª parada da nossa visita técnica: LogiTech Minas! Gire a Esteira em 3D acima, destrave o cogumelo B0, feche a grade acrílica S_NR12, ligue a chave geral Q1 e aperte o botão azul RST do relé!",
+        "1ª parada: LogiTech Minas! Siga os 4 passos NR-12 no card à direita (ou clique direto nas peças 3D) para destravar B0, fechar a grade S_NR12, ligar Q1 e rearmar o relé!",
       fieldDevice: {
         type: "guard",
         tag: "S_NR12 GRADE",
@@ -49,7 +49,7 @@
       plcCode: "CLP LOGITECH • OB1",
       topicPrefix: "senai/linha1",
       introSpeech:
-        "Aqui trabalhamos o fundamento nº 1 da automação: Lógica de Selo! Primeiro mapeie manualmente cada botoeira, sensor e saída em 'PLC tags'. Depois monte a Network 1 (Selo do Motor) e a Network 2 (Pistão Y1) no 'Main [OB1]'!",
+        "Fundamento nº 1: Lógica de Selo! Clique no ponto 1 do CLP 3D para configurar as tags, depois no ponto 2 para montar a Network 1 (Selo do Motor) e a Network 2 (Pistão Y1)!",
       tags: [
         { key: "nr12", kind: "I", name: "Relé_NR12_OK", hardwareNote: "Entrada vinda do relé K_NR12 (borne 0)", defaultSimOn: true },
         { key: "start", kind: "I", name: "Botao_Liga", hardwareNote: "Botoeira Verde NA (pulso de partida)" },

@@ -11,7 +11,7 @@
       panelCode: "CCM-03 • MOTOR 380Vca",
       topicPrefix: "senai/linha2",
       introSpeech:
-        "2ª parada: MetalForça Motores! Gire o Motor Trifásico 3D acima. O curto anterior desarmou o Relé Térmico FT1: destrave B0, rearme FT1, feche a chave 380V Q1 e aperte o botão azul RST do relé!",
+        "2ª parada: MetalForça Motores! O curto anterior desarmou o Relé Térmico FT1. Siga os 4 passos no card à direita (ou clique nas peças 3D) para liberar o CCM 380V!",
       fieldDevice: {
         type: "thermal",
         tag: "FT1 TÉRMICO",
@@ -23,10 +23,10 @@
       },
       q1Name: "Seccionadora 380V + 24V",
       q1BlockTitle: "Energização 380Vca Bloqueada (Q1)",
-      q1BlockFieldDetail: "O <strong>Relé Térmico (FT1)</strong> ainda está em TRIP! Rearme FT1 no modelo 3D ou no quadro antes de ligar Q1.",
+      q1BlockFieldDetail: "O <strong>Relé Térmico (FT1)</strong> ainda está em TRIP! Rearme FT1 no modelo 3D ou no card antes de ligar Q1.",
       q1BlockB0Detail: "O <strong>Cogumelo (B0)</strong> do CCM ainda está travado! Destrave B0 antes de manobrar Q1.",
       completeModalHtml:
-        "<h3>CCM MetalForça Liberado!</h3><p>Proteção térmica <code>FT1</code> íntegra e <code>I0.0 = 1</code> na CPU. Agora vamos ao TIA Portal programar o <strong>Intertravamento Cruzado K1 ⊗ K2</strong>!</p>"
+        "<h3>CCM MetalForça Liberado!</h3><p>Proteção térmica <code>FT1</code> íntegra e <code>I0.0 = 1</code> na CPU. Agora vamos configurar o CLP 3D com <strong>Intertravamento Cruzado K1 ⊗ K2</strong>!</p>"
     });
   }
 
@@ -48,7 +48,7 @@
       plcCode: "CLP METALFORÇA • OB1",
       topicPrefix: "senai/linha2",
       introSpeech:
-        "Fundamento nº 2: Intertravamento Cruzado! Vincule as tags das botoeiras e contatores K1 e K2 em 'PLC tags'. No Main [OB1], além do selo, garanta que o contato NF do contator oposto bloqueie o fechamento simultâneo!",
+        "Fundamento nº 2: Intertravamento Cruzado! Clique no ponto 1 do CLP 3D para vincular as tags de K1 e K2, e no ponto 2 garanta o contato NF do contator oposto para evitar curto!",
       tags: [
         { key: "nr12", kind: "I", name: "NR12_Termico_OK", hardwareNote: "Relé K_NR12 + contato 95-96 FT1", defaultSimOn: true },
         { key: "fwd", kind: "I", name: "Botao_Horario", hardwareNote: "Botoeira sentido Horário (K1)" },
@@ -205,7 +205,7 @@
             <div id="c3-live-summary" class="live-summary-line">K1=0 • K2=0 • 0.0 A • 0 RPM</div>
           </div>
 
-          <div class="mission-goal-box">
+          <div class="mission-goal-box" id="c3-goals-tour">
             <div>
               <div class="goal-header-row">
                 <strong>Missões de Operação</strong>
@@ -555,6 +555,12 @@
           speaker: "samuel",
           mood: "apresentando",
           text: "Hora do teste real, {nome}! Parta, inverta o sentido e ajuste a frequência — o intertravamento K1 ⊗ K2 protege o motor."
+        },
+        {
+          target: "#c3-goals-tour",
+          speaker: "samuel",
+          mood: "vibrando",
+          text: "Complete os 3 objetivos aqui na direita para encerrar a visita na MetalForça!"
         }
       ]);
     }

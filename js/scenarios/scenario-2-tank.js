@@ -11,7 +11,7 @@
       panelCode: "SKID-02 • TANQUE TQ-02",
       topicPrefix: "senai/linha3",
       introSpeech:
-        "3ª e última parada: HidraQuímica Industrial! Gire o Tanque TQ-02 em 3D, destrave B0, abra o volante da Válvula de Sucção V_SUC para escorvar a bomba, ligue Q1 e rearme o relé NR-12!",
+        "3ª e última parada: HidraQuímica Industrial! Siga os 4 passos no card à direita (ou clique no tanque 3D) para destravar B0, abrir a sucção V_SUC, ligar Q1 e rearmar o relé!",
       fieldDevice: {
         type: "valve",
         tag: "V_SUC SUCÇÃO",
@@ -26,7 +26,7 @@
       q1BlockFieldDetail: "A <strong>Válvula de Sucção (V_SUC)</strong> está fechada no 3D! Gire o volante vermelho antes de ligar Q1.",
       q1BlockB0Detail: "O <strong>Cogumelo (B0)</strong> ainda está travado! Destrave B0 antes de manobrar Q1.",
       completeModalHtml:
-        "<h3>Skid HidraQuímica Conectado!</h3><p>Linha escorvada e <code>I0.0 = 1</code> no CLP. Vamos ao TIA Portal juntar <strong>Selo + Intertravamento + Comparador</strong> no processo completo!</p>"
+        "<h3>Skid HidraQuímica Conectado!</h3><p>Linha escorvada e <code>I0.0 = 1</code> no CLP. Vamos ao CLP 3D juntar <strong>Selo + Intertravamento + Comparador</strong> no processo completo!</p>"
     });
   }
 
@@ -48,7 +48,7 @@
       plcCode: "CLP HIDRAQUÍMICA • OB1",
       topicPrefix: "senai/linha3",
       introSpeech:
-        "Desafio final de programação! Aqui combinamos tudo: vincule as tags em 'PLC tags' (inclusive uma Memória %M para o alarme!), monte a histerese LSL/LSH da bomba P1, o intertravamento da válvula XV1 e o comparador de 40–50 Hz!",
+        "Desafio final de programação! Clique no ponto 1 do CLP 3D para definir as tags (incluindo a Memória %M do alarme) e no ponto 2 monte a histerese LSL/LSH, a válvula XV1 e o comparador 40–50 Hz!",
       tags: [
         { key: "nr12", kind: "I", name: "Seguranca_Succao_OK", hardwareNote: "Relé K_NR12 + chave ZS1", defaultSimOn: true },
         { key: "lsl", kind: "I", name: "Nivel_Baixo_LSL", hardwareNote: "Sensor capacitivo 25% (1 = com água)" },
@@ -222,7 +222,7 @@
             <div id="c2-live-summary" class="live-summary-line">180 L (18%) • 0.0 bar • LSL=0 • LSH=0</div>
           </div>
 
-          <div class="mission-goal-box">
+          <div class="mission-goal-box" id="c2-goals-tour">
             <div>
               <div class="goal-header-row">
                 <strong>Missões de Operação</strong>
@@ -581,6 +581,12 @@
           speaker: "samuel",
           mood: "apresentando",
           text: "Hora do teste real, {nome}! Ligue a bomba, abra a válvula e ajuste a frequência: tudo responde ao seu Ladder."
+        },
+        {
+          target: "#c2-goals-tour",
+          speaker: "samuel",
+          mood: "vibrando",
+          text: "Complete os 3 objetivos aqui na direita para encerrar a jornada e liberar seu diploma!"
         }
       ]);
     }

@@ -404,14 +404,14 @@
                 <span class="tia-block-sym">[CMP] Faixa Hz</span>
                 <div class="d-flex gap-1 align-items-center">
                   <select class="tia-block-sel" data-cmp-min="${si}">
-                    ${["30", "40", "45"].map((v) => `<option value="${v}" ${blk.minHz === v ? "selected" : ""}>≥ ${v}</option>`).join("")}
+                    ${["30", "40", "45"].map((v) => `<option value="${v}" ${blk.minHz === v ? "selected" : ""}>&lt; ${v} Hz</option>`).join("")}
                   </select>
                   <select class="tia-block-sel" data-cmp-op="${si}">
                     <option value="AND" ${blk.op === "AND" ? "selected" : ""}>E</option>
                     <option value="OR" ${blk.op === "OR" ? "selected" : ""}>OU</option>
                   </select>
                   <select class="tia-block-sel" data-cmp-max="${si}">
-                    ${["45", "50", "60"].map((v) => `<option value="${v}" ${blk.maxHz === v ? "selected" : ""}>≤ ${v}</option>`).join("")}
+                    ${["45", "50", "60"].map((v) => `<option value="${v}" ${blk.maxHz === v ? "selected" : ""}>&gt; ${v} Hz</option>`).join("")}
                   </select>
                 </div>
               </div>
@@ -510,7 +510,7 @@
         .filter((t) => t.kind === "Q" || t.kind === "M")
         .map((t) => {
           const on = !!ide.simOutputs[t.key];
-          return `<div class="tia-io-out ${on ? "on" : ""}"><span class="tia-io-led"></span>${t.name}<small>${t.addr}</small></div>`;
+          return `<div class="tia-io-out ${on ? "on" : ""}" data-out-key="${t.key}"><span class="tia-io-led"></span>${t.name}<small>${t.addr}</small></div>`;
         })
         .join("");
 
@@ -764,6 +764,9 @@
             lbl.textContent = `${ide.simFreq} Hz`;
             lbl.className = safe ? "text-success" : "text-danger";
           }
+          panelEl.querySelectorAll("[data-out-key]").forEach((el) => {
+            el.classList.toggle("on", !!ide.simOutputs[el.dataset.outKey]);
+          });
         };
         fioFreq.onchange = () => render();
       }

@@ -2,11 +2,14 @@
   const Lab = (global.LabIIoT = global.LabIIoT || {});
 
   /**
-   * IDE Profissional 3D-First em Estúdio Branco (Sem Project Tree):
-   * - Esquerda: CLP 3D CPU 1215C grande em fundo branco (clicável para configurar Tags & IP)
-   * - Direita: Editor Ladder OB1 intuitivo OU Bancada de Teste Ao Vivo (sem poluição)
-   * - Modal: Configuração Manual de Tags (%I, %Q, %M) + IP PROFINET ao clicar no CLP
+   * MISSÃO 2 — CLP 3D EM TELA CHEIA + 3 HOTSPOTS NO PRÓPRIO CLP
+   *  1) Configurar Tags (%I / %Q / %M + IP)
+   *  2) Programar (Ladder OB1 enxuto, com botão 💡 Dica)
+   *  3) Testar ao vivo (entradas, frequência e saídas)
+   * O WebGL é montado UMA vez; cliques só atualizam os painéis HTML.
    */
+  const PANEL_W = 600;
+
   function mount(slot, ctx, spec) {
     const INPUT_ADDRS = ["%I0.0", "%I0.1", "%I0.2", "%I0.3", "%I0.4", "%I0.5"];
     const OUTPUT_ADDRS = ["%Q0.0", "%Q0.1", "%Q0.2", "%Q0.3"];
@@ -21,21 +24,20 @@
     }));
 
     const ide = {
-      activeView: "ob1", // 'ob1' | 'live'
-      tagsModalOpen: false,
+      panel: null, // null | 'tags' | 'prog' | 'test'
       activeNetIdx: 0,
       branchInsertMode: false,
+      showHint: false,
       plcIp: (savedProg && savedProg.ip) || "192.168.0.1",
       plcSubnet: (savedProg && savedProg.subnet) || "255.255.255.0",
       compiledOk: false,
       downloadedOk: false,
       plcRunning: false,
+      lastMsg: null, // { type, msg }
       downloadedSnapshot: savedProg
         ? JSON.stringify({ ip: savedProg.ip, tags: savedProg.tagMap || savedMap || {}, networks: savedProg.networks })
         : null,
-      diagnostics: [
-        { type: "info", msg: "Passo 1: Clique no CLP 3D à esquerda (ou em '1. Configurar Tags') para endereçar entradas e saídas (%I / %Q / %M)." }
-      ],
+      diagnostics: [],
       networks: spec.networks.map((n) => ({
         id: n.id,
         title: n.title,
@@ -55,15 +57,39 @@
       if (t.defaultSimOn) ide.simInputs[t.key] = true;
     });
 
-    let plc3d = null;
-
     ctx.setDialogue({
       speaker: "matheus",
       mood: "apresentando",
       role: "Professor de Informática",
       text: spec.introSpeech,
-      autoHideMs: 11500
+      autoHideMs: 9000
     });
+
+    /* ---------- Estrutura persistente ---------- */
+    slot.innerHTML = `
+      <div id="tia-plc3d-host" class="m3d-host"></div>
+      <div id="tia-status-pill" class="tia-status-pill"></div>
+      <aside id="tia-panel" class="tia-panel hidden"></aside>
+      <button type="button" id="tia-btn-finish" class="btn-cta tia-finish-btn hidden">🚀 Ir para a Fábrica 3D →</button>
+    `;
+
+    const panelEl = document.getElementById("tia-panel");
+    const pillEl = document.getElementById("tia-status-pill");
+    const finishBtn = document.getElementById("tia-btn-finish");
+
+    let plc3d = null;
+    if (Lab.Models3D && Lab.Models3D.mountPlc3D) {
+      plc3d = Lab.Models3D.mountPlc3D(document.getElementById("tia-plc3d-host"), {
+        fill: true,
+        hotspots: [
+          { id: "tags", label: "Configurar Tags", anchor: [-0.78, 0.18, 0.56] },
+          { id: "prog", label: "Programar", anchor: [0.35, 0.84, 0.56] },
+          { id: "test", label: "Testar", anchor: [0.62, -0.84, 0.56] }
+        ],
+        onHotspot: (id) => openPanel(id),
+        onClickPlc: () => openPanel(currentStep())
+      });
+    }
 
     function tagByKey(k) {
       return tags.find((t) => t.key === k);
@@ -71,6 +97,43 @@
 
     function mappedTags() {
       return tags.filter((t) => !!t.addr);
+    }
+
+    function allTagsMapped() {
+      return mappedTags().length >= tags.length;
+    }
+
+    function currentStep() {
+      if (!allTagsMapped()) return "tags";
+      if (!ide.downloadedOk) return "prog";
+      return "test";
+    }
+
+    function isUnlocked(id) {
+      if (id === "tags") return true;
+      if (id === "prog") return allTagsMapped();
+      if (id === "test") return ide.downloadedOk;
+      return false;
+    }
+
+    function openPanel(id) {
+      if (!isUnlocked(id)) {
+        ctx.setDialogue({
+          speaker: "matheus",
+          mood: "decepcionado",
+          role: "Professor de Informática",
+          text: id === "prog" ? "Antes de programar, configure todas as tags no passo 1." : "Faça o Download do programa no passo 2 para liberar o teste.",
+          autoHideMs: 5000
+        });
+        return;
+      }
+      ide.panel = id;
+      render();
+    }
+
+    function closePanel() {
+      ide.panel = null;
+      render();
     }
 
     function evalLiveScan() {
@@ -83,13 +146,11 @@
     function updatePlc3DLeds() {
       if (!plc3d) return;
       const inLeds = [0, 1, 2, 3, 4, 5].map((idx) => {
-        const addr = `%I0.${idx}`;
-        const t = tags.find((x) => x.addr === addr);
+        const t = tags.find((x) => x.addr === `%I0.${idx}`);
         return t ? !!ide.simInputs[t.key] : false;
       });
       const outLeds = [0, 1, 2, 3].map((idx) => {
-        const addr = `%Q0.${idx}`;
-        const t = tags.find((x) => x.addr === addr);
+        const t = tags.find((x) => x.addr === `%Q0.${idx}`);
         return t ? !!ide.simOutputs[t.key] : false;
       });
       const hasErr = ide.diagnostics.some((d) => d.type === "err");
@@ -109,23 +170,22 @@
       tags.forEach((t) => {
         if (!t.addr) {
           errors++;
-          diags.push({ type: "err", msg: `ERRO [Tags]: "${t.name}" ainda está sem endereço físico (${t.kind})! Clique no CLP 3D para definir.` });
+          diags.push({ type: "err", msg: `"${t.name}" está sem endereço. Volte ao passo 1.` });
         } else if (usedAddrs.has(t.addr)) {
           errors++;
-          diags.push({ type: "err", msg: `ERRO [Tags]: Endereço ${t.addr} duplicado entre "${usedAddrs.get(t.addr)}" e "${t.name}".` });
+          diags.push({ type: "err", msg: `Endereço ${t.addr} repetido em "${usedAddrs.get(t.addr)}" e "${t.name}".` });
         } else {
           usedAddrs.set(t.addr, t.name);
         }
       });
 
       spec.networks.forEach((rule, i) => {
-        const net = ide.networks[i];
-        const res = rule.validate(net, tags);
+        const res = rule.validate(ide.networks[i], tags);
         if (!res.ok) {
           errors++;
-          diags.push({ type: "err", msg: `ERRO [Network ${i + 1}]: ${res.msg}` });
+          diags.push({ type: "err", msg: `Network ${i + 1}: ${res.msg}` });
         } else {
-          diags.push({ type: "ok", msg: `OK [Network ${i + 1}]: ${res.msg}` });
+          diags.push({ type: "ok", msg: `Network ${i + 1}: ${res.msg}` });
         }
       });
 
@@ -133,25 +193,31 @@
       ide.compiledOk = errors === 0;
 
       if (ide.compiledOk) {
-        diags.unshift({ type: "ok", msg: "Compilação concluída: 0 Erros, 0 Avisos. Clique em 'Download p/ CLP'!" });
+        ide.lastMsg = { type: "ok", msg: "Compilado: 0 erros. Agora faça o Download para o CLP." };
         ctx.publish({ topic: `${spec.topicPrefix}/plc/compile`, tag: "OB1_BUILD", value: "0_ERR", level: "OK", message: "Compilação aprovada" });
         ctx.setDialogue({
           speaker: "matheus",
           mood: "vibrando",
           role: "Professor de Informática",
-          text: "Compilação limpa — 0 Erros! Agora clique em 'Download p/ CLP' para acender o LED RUN verde e liberar os testes!"
+          text: "Compilação limpa! Agora clique em Download para colocar o CLP em RUN.",
+          autoHideMs: 6000
         });
       } else {
         ide.downloadedOk = false;
         ide.plcRunning = false;
         const firstErr = diags.find((d) => d.type === "err");
+        ide.lastMsg = { type: "err", msg: `${errors} ajuste(s): ${firstErr.msg}` };
         ctx.publish({ topic: `${spec.topicPrefix}/plc/compile`, tag: "OB1_BUILD", value: `${errors}_ERR`, level: "WARN", message: firstErr.msg });
         ctx.setDialogue({
           speaker: "matheus",
           mood: "decepcionado",
           role: "Professor de Informática",
-          text: `O compilador encontrou ${errors} ajuste(s): ${firstErr.msg}`
+          text: `Quase! ${firstErr.msg}`,
+          autoHideMs: 8000
         });
+        // Leva o aluno direto para a network com problema
+        const badIdx = spec.networks.findIndex((rule, i) => !rule.validate(ide.networks[i], tags).ok);
+        if (badIdx >= 0) ide.activeNetIdx = badIdx;
       }
       render();
     }
@@ -162,10 +228,10 @@
         if (!ide.compiledOk) return;
       }
       const mapObj = {};
-      tags.forEach((t) => { mapObj[t.key] = t.addr; });
-      if (Lab.State && Lab.State.setMappedTags) {
-        Lab.State.setMappedTags(ctx.scenarioId, mapObj);
-      }
+      tags.forEach((t) => {
+        mapObj[t.key] = t.addr;
+      });
+      if (Lab.State && Lab.State.setMappedTags) Lab.State.setMappedTags(ctx.scenarioId, mapObj);
       const programSnapshot = {
         ip: ide.plcIp,
         subnet: ide.plcSubnet,
@@ -173,38 +239,36 @@
         tags: tags.map((t) => ({ key: t.key, kind: t.kind, name: t.name, addr: t.addr })),
         networks: JSON.parse(JSON.stringify(ide.networks))
       };
-      if (Lab.State && Lab.State.setPlcProgram) {
-        Lab.State.setPlcProgram(ctx.scenarioId, programSnapshot);
-      }
+      if (Lab.State && Lab.State.setPlcProgram) Lab.State.setPlcProgram(ctx.scenarioId, programSnapshot);
       ide.downloadedSnapshot = JSON.stringify({ ip: ide.plcIp, tags: mapObj, networks: programSnapshot.networks });
       ide.downloadedOk = true;
       ide.plcRunning = true;
-      ide.activeView = "live";
+      ide.lastMsg = { type: "ok", msg: `Download concluído → CPU ${ide.plcIp} em RUN.` };
       evalLiveScan();
-      ide.diagnostics.unshift({
-        type: "ok",
-        msg: `DOWNLOAD CONCLUÍDO → CPU (${ide.plcIp}) em RUN! Teste suas entradas à direita ou avance para a Fábrica 3D!`
-      });
       ctx.setDialogue({
         speaker: "matheus",
         mood: "vibrando",
         role: "Professor de Informática",
-        text: "Programa gravado e CLP em RUN! Teste as botoeiras na bancada ao vivo ao lado ou clique em 'Ir p/ Fábrica 3D'!"
+        text: "CLP em RUN! Abra o passo 3 para testar as entradas antes de ir para a fábrica.",
+        autoHideMs: 7000
       });
+      ide.panel = "test";
       render();
     }
 
     function uploadFromPlc() {
       if (!ide.downloadedSnapshot) {
-        ide.diagnostics.unshift({ type: "err", msg: "UPLOAD: O CLP está vazio — faça o Download primeiro!" });
+        ide.lastMsg = { type: "err", msg: "O CLP está vazio. Faça o Download primeiro." };
         render();
         return;
       }
       const snap = JSON.parse(ide.downloadedSnapshot);
-      tags.forEach((t) => { t.addr = (snap.tags && snap.tags[t.key]) || ""; });
+      tags.forEach((t) => {
+        t.addr = (snap.tags && snap.tags[t.key]) || "";
+      });
       if (snap.ip) ide.plcIp = snap.ip;
       ide.networks = snap.networks;
-      ide.diagnostics.unshift({ type: "info", msg: `UPLOAD CONCLUÍDO ← Programa recuperado da CPU (${ide.plcIp})!` });
+      ide.lastMsg = { type: "info", msg: `Programa recuperado da CPU ${ide.plcIp}.` };
       render();
     }
 
@@ -224,24 +288,25 @@
         net.series.push({ kind: "contact", op: op || "NA", tagKey: defaultKey });
       }
       ide.compiledOk = false;
-      ide.activeView = "ob1";
       render();
     }
 
-    function renderTagsModal() {
-      if (!ide.tagsModalOpen) return "";
+    /* ---------- Painel 1: Tags ---------- */
+    function renderTagsPanel() {
       const rows = tags
         .map((t) => {
           const pool = t.kind === "I" ? INPUT_ADDRS : t.kind === "Q" ? OUTPUT_ADDRS : MEM_ADDRS;
           const badgeCls = t.kind === "I" ? "bg-primary" : t.kind === "Q" ? "bg-success" : "bg-warning text-dark";
           return `
             <tr>
-              <td><span class="badge ${badgeCls}">${t.kind === "I" ? "Entrada (DI)" : t.kind === "Q" ? "Saída (DO)" : "Memória (M)"}</span></td>
-              <td class="fw-bold text-dark">${t.name}</td>
-              <td class="small text-secondary">${t.hardwareNote}</td>
-              <td style="width:168px">
-                <select class="form-select form-select-sm bg-white text-dark border-secondary tag-addr-sel" data-tag-key="${t.key}">
-                  <option value="">-- Definir ${t.kind} --</option>
+              <td><span class="badge ${badgeCls}">${t.kind === "I" ? "Entrada" : t.kind === "Q" ? "Saída" : "Memória"}</span></td>
+              <td>
+                <div class="fw-bold text-dark">${t.name}</div>
+                <div class="small text-secondary">${t.hardwareNote}</div>
+              </td>
+              <td style="width:130px">
+                <select class="form-select form-select-sm tag-addr-sel ${t.addr ? "" : "border-warning"}" data-tag-key="${t.key}">
+                  <option value="">-- ${t.kind} --</option>
                   ${pool.map((a) => `<option value="${a}" ${t.addr === a ? "selected" : ""}>${a}</option>`).join("")}
                 </select>
               </td>
@@ -249,59 +314,53 @@
         })
         .join("");
 
+      const done = allTagsMapped();
       return `
-        <div id="tia-tags-backdrop" class="tia-tags-backdrop">
-          <div class="tia-tags-modal" role="dialog" aria-modal="true">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-3 border-bottom">
-              <div>
-                <h5 class="mb-0 text-primary fw-bold">⚙ Configuração do CLP — Tags (%I / %Q / %M) &amp; IP</h5>
-                <small class="text-secondary">Vincule cada botoeira, sensor e atuador ao borne desejado do S7-1200 CPU 1215C.</small>
-              </div>
-              <button type="button" id="btn-close-tags" class="btn btn-outline-secondary btn-sm">✕ Fechar</button>
-            </div>
-
-            <div class="row g-2 mb-3">
-              <div class="col-sm-6">
-                <label class="small fw-bold text-secondary">Endereço IP (PROFINET)</label>
-                <input id="inp-plc-ip" class="form-control form-control-sm bg-white text-dark" value="${ide.plcIp}" />
-              </div>
-              <div class="col-sm-6">
-                <label class="small fw-bold text-secondary">Máscara de Sub-rede</label>
-                <input id="inp-plc-sub" class="form-control form-control-sm bg-white text-dark" value="${ide.plcSubnet}" />
-              </div>
-            </div>
-
-            <div class="table-responsive mb-3">
-              <table class="table table-light table-hover table-sm align-middle mb-0">
-                <thead>
-                  <tr class="small text-primary">
-                    <th>Tipo</th>
-                    <th>Nome da Tag</th>
-                    <th>Dispositivo Físico na Planta</th>
-                    <th>Endereço CLP</th>
-                  </tr>
-                </thead>
-                <tbody>${rows}</tbody>
-              </table>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <button type="button" id="btn-add-mem" class="btn btn-outline-warning btn-sm text-dark fw-bold">+ Nova Memória %M</button>
-              <button type="button" id="btn-apply-tags" class="btn btn-primary btn-sm fw-bold">✓ Aplicar e Ir p/ Ladder OB1 →</button>
-            </div>
+        <div class="tia-panel-head">
+          <div>
+            <div class="tia-panel-kicker">PASSO 1 DE 3</div>
+            <h3 class="tia-panel-title">Configurar Tags</h3>
           </div>
+          <button type="button" class="tia-panel-close" data-close-panel title="Fechar">✕</button>
+        </div>
+        <p class="tia-panel-lead">Ligue cada botão, sensor e atuador a um borne do CLP.</p>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="small fw-bold text-secondary">IP (PROFINET)</label>
+            <input id="inp-plc-ip" class="form-control form-control-sm" value="${ide.plcIp}" />
+          </div>
+          <div class="col-6">
+            <label class="small fw-bold text-secondary">Máscara</label>
+            <input id="inp-plc-sub" class="form-control form-control-sm" value="${ide.plcSubnet}" />
+          </div>
+        </div>
+
+        <div class="tia-panel-scroll">
+          <table class="table table-sm align-middle mb-0">
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+
+        <div class="tia-panel-foot">
+          <button type="button" id="btn-add-mem" class="btn btn-outline-secondary btn-sm">+ Memória %M</button>
+          <button type="button" id="btn-apply-tags" class="btn btn-primary fw-bold ${done ? "btn-pulse-guide" : ""}" ${done ? "" : "disabled"}>
+            ${done ? "✓ Concluir Tags" : `Faltam ${tags.length - mappedTags().length}`}
+          </button>
         </div>
       `;
     }
 
-    function renderOb1View() {
+    /* ---------- Painel 2: Programação Ladder (enxuto) ---------- */
+    function renderProgPanel() {
       const net = ide.networks[ide.activeNetIdx];
       const avail = mappedTags();
+      const rule = spec.networks[ide.activeNetIdx];
+      const isNetValid = rule.validate(net, tags).ok;
 
       const tabs = ide.networks
         .map((n, i) => {
-          const rule = spec.networks[i];
-          const ok = avail.length >= tags.length && rule.validate(n, tags).ok;
+          const ok = spec.networks[i].validate(n, tags).ok;
           return `<button type="button" class="tia-net-tab ${i === ide.activeNetIdx ? "active" : ""} ${ok ? "ok" : ""}" data-net-idx="${i}">
             Network ${i + 1}${ok ? " ✓" : ""}
           </button>`;
@@ -311,16 +370,16 @@
       const makeTagSelect = (currentKey, attrs) => `
         <select class="tia-block-sel" ${attrs}>
           <option value="">-- Tag --</option>
-          ${avail.map((t) => `<option value="${t.key}" ${t.key === currentKey ? "selected" : ""}>${t.addr} (${t.name})</option>`).join("")}
+          ${avail.map((t) => `<option value="${t.key}" ${t.key === currentKey ? "selected" : ""}>${t.name} (${t.addr})</option>`).join("")}
         </select>`;
 
       const branchHtml =
         net.branch.length > 0 || ide.branchInsertMode
           ? `<div class="tia-branch">
-               <span class="tia-branch-title">Ramo Paralelo (Selo / OR)</span>
+               <span class="tia-branch-title">Ramo paralelo (Selo)</span>
                ${
                  net.branch.length === 0
-                   ? `<span class="small text-primary">Clique em "+ Contato NA" para inserir no ramo paralelo</span>`
+                   ? `<span class="small text-primary">Adicione contatos para o ramo paralelo</span>`
                    : net.branch
                        .map(
                          (b, bi) => `
@@ -344,21 +403,15 @@
                 <button type="button" class="tia-block-del" data-del-series="${si}">×</button>
                 <span class="tia-block-sym">[CMP] Faixa Hz</span>
                 <div class="d-flex gap-1 align-items-center">
-                  <span class="small fw-bold">&lt;</span>
                   <select class="tia-block-sel" data-cmp-min="${si}">
-                    <option value="30" ${blk.minHz === "30" ? "selected" : ""}>30 Hz</option>
-                    <option value="40" ${blk.minHz === "40" ? "selected" : ""}>40 Hz</option>
-                    <option value="45" ${blk.minHz === "45" ? "selected" : ""}>45 Hz</option>
+                    ${["30", "40", "45"].map((v) => `<option value="${v}" ${blk.minHz === v ? "selected" : ""}>≥ ${v}</option>`).join("")}
                   </select>
                   <select class="tia-block-sel" data-cmp-op="${si}">
                     <option value="AND" ${blk.op === "AND" ? "selected" : ""}>E</option>
                     <option value="OR" ${blk.op === "OR" ? "selected" : ""}>OU</option>
                   </select>
-                  <span class="small fw-bold">&gt;</span>
                   <select class="tia-block-sel" data-cmp-max="${si}">
-                    <option value="45" ${blk.maxHz === "45" ? "selected" : ""}>45 Hz</option>
-                    <option value="50" ${blk.maxHz === "50" ? "selected" : ""}>50 Hz</option>
-                    <option value="60" ${blk.maxHz === "60" ? "selected" : ""}>60 Hz</option>
+                    ${["45", "50", "60"].map((v) => `<option value="${v}" ${blk.maxHz === v ? "selected" : ""}>≤ ${v}</option>`).join("")}
                   </select>
                 </div>
               </div>
@@ -377,71 +430,78 @@
       const coilHtml = net.coil
         ? `<div class="tia-block coil">
              <button type="button" class="tia-block-del" data-del-coil="1">×</button>
-             <span class="tia-block-sym">──( )── BOBINA</span>
+             <span class="tia-block-sym">──( )── Bobina</span>
              ${makeTagSelect(net.coil.tagKey, `data-bind-coil="1"`)}
            </div>`
-        : `<span class="small text-secondary ms-auto">Finalize adicionando <strong>+ Bobina ─( )─</strong></span>`;
+        : "";
 
-      const isNetValid = avail.length >= tags.length && spec.networks[ide.activeNetIdx].validate(net, tags).ok;
+      const empty = net.branch.length === 0 && net.series.length === 0 && !net.coil;
+      const msg = ide.lastMsg
+        ? `<div class="tia-msg ${ide.lastMsg.type}">${ide.lastMsg.msg}</div>`
+        : "";
 
       return `
-        <div class="tia-ladder-sheet">
-          <div class="tia-net-header">
-            <strong>Network ${ide.activeNetIdx + 1}: ${net.title}</strong>
-            <div class="tia-net-tabs">${tabs}</div>
+        <div class="tia-panel-head">
+          <div>
+            <div class="tia-panel-kicker">PASSO 2 DE 3 • ${spec.plcCode}</div>
+            <h3 class="tia-panel-title">${net.title}</h3>
           </div>
+          <button type="button" class="tia-panel-close" data-close-panel title="Fechar">✕</button>
+        </div>
 
-          <div class="tia-hint-box">💡 <strong>Guia da Network:</strong> ${net.hint}</div>
+        <div class="tia-net-tabs mb-2">${tabs}</div>
 
+        <div class="tia-palette">
+          <button type="button" class="tia-instr-btn" data-add="contact:NA">─┤ ├─ NA</button>
+          <button type="button" class="tia-instr-btn" data-add="contact:NF">─┤/├─ NF</button>
           ${
-            avail.length < tags.length
-              ? `<div class="alert alert-warning py-2 small mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                   <span>⚠ Defina primeiro os endereços das tags no CLP (${avail.length}/${tags.length} configuradas).</span>
-                   <button type="button" id="btn-inline-open-tags" class="btn btn-warning btn-sm fw-bold">⚙ Abrir Tags do CLP</button>
-                 </div>`
+            net.supportsBranch
+              ? `<button type="button" class="tia-instr-btn ${ide.branchInsertMode ? "active-mode" : ""}" data-toggle-branch="1">
+                   ${ide.branchInsertMode ? "✓ No paralelo" : "┬ Paralelo"}
+                 </button>`
               : ""
           }
+          ${net.supportsCmp ? `<button type="button" class="tia-instr-btn" data-add="cmp:0">[CMP] Hz</button>` : ""}
+          <button type="button" class="tia-instr-btn" data-add="coil:0">─( )─ Bobina</button>
+          <button type="button" id="btn-clear-net" class="tia-instr-btn danger" title="Limpar network">🗑</button>
+        </div>
 
-          <div class="tia-palette">
-            <button type="button" class="tia-instr-btn" data-add="contact:NA">+ ─| |─ Contato NA</button>
-            <button type="button" class="tia-instr-btn" data-add="contact:NF">+ ─|/|─ Contato NF</button>
-            ${
-              net.supportsBranch
-                ? `<button type="button" class="tia-instr-btn ${ide.branchInsertMode ? "active-mode" : ""}" data-toggle-branch="1">
-                     ${ide.branchInsertMode ? "✓ Inserindo no Selo (clique p/ sair)" : "┬ Ramo Paralelo (Selo)"}
-                   </button>`
-                : ""
-            }
-            ${net.supportsCmp ? `<button type="button" class="tia-instr-btn" data-add="cmp:0">+ [CMP] Faixa Hz</button>` : ""}
-            <button type="button" class="tia-instr-btn" data-add="coil:0">+ ─( )─ Bobina</button>
-            <button type="button" id="btn-clear-net" class="btn btn-outline-danger btn-sm ms-auto">🗑 Limpar Network</button>
+        <div class="tia-rung-canvas ${isNetValid ? "energized" : ""}">
+          ${branchHtml}
+          ${seriesHtml}
+          ${empty ? `<span class="small text-secondary">Network em branco</span>` : ""}
+          ${coilHtml}
+        </div>
+
+        ${ide.showHint ? `<div class="tia-hint-box">💡 ${net.hint}</div>` : ""}
+        ${msg}
+
+        <div class="tia-panel-foot">
+          <div class="d-flex gap-2">
+            <button type="button" id="tia-btn-hint" class="btn btn-outline-warning btn-sm text-dark">💡 Dica</button>
+            <button type="button" id="tia-btn-upload" class="btn btn-outline-secondary btn-sm" title="Recuperar programa da CPU">⬆ Upload</button>
           </div>
-
-          <div class="tia-rung-canvas ${isNetValid ? "energized" : ""}">
-            ${branchHtml}
-            ${seriesHtml}
-            ${
-              net.branch.length === 0 && net.series.length === 0 && !net.coil
-                ? `<span class="small text-secondary">Network em branco — clique nos botões acima para montar sua lógica passo a passo.</span>`
-                : ""
-            }
-            ${coilHtml}
+          <div class="d-flex gap-2">
+            <button type="button" id="tia-btn-compile" class="tia-btn compile">⚙ Compilar</button>
+            <button type="button" id="tia-btn-download" class="tia-btn download ${ide.compiledOk ? "btn-pulse-guide" : ""}">⬇ Download</button>
           </div>
         </div>
       `;
     }
 
-    function renderLiveView() {
+    /* ---------- Painel 3: Teste ao vivo ---------- */
+    function renderTestPanel() {
       evalLiveScan();
       const hwOnline = Lab.Hardware && Lab.Hardware.status === "online";
+      const safe = ide.simFreq >= 40 && ide.simFreq <= 50;
 
       const inputBtns = tags
         .filter((t) => t.kind === "I")
         .map((t) => {
           const on = !!ide.simInputs[t.key];
           return `
-            <button type="button" class="btn btn-sm ${on ? "btn-success" : "btn-outline-secondary"} fio-toggle-in" data-in-key="${t.key}">
-              ${t.addr || "??"} • ${t.name}: <strong>${on ? "1" : "0"}</strong>
+            <button type="button" class="tia-io-btn ${on ? "on" : ""} fio-toggle-in" data-in-key="${t.key}">
+              <span class="tia-io-led"></span>${t.name}<small>${t.addr}</small>
             </button>`;
         })
         .join("");
@@ -450,177 +510,93 @@
         .filter((t) => t.kind === "Q" || t.kind === "M")
         .map((t) => {
           const on = !!ide.simOutputs[t.key];
-          return `
-            <div class="px-3 py-2 rounded border ${on ? "border-success bg-success bg-opacity-10 text-success" : "border-secondary bg-white text-secondary"} small fw-bold">
-              ${t.addr || "??"} • ${t.name}: ${on ? "ON (1)" : "OFF (0)"}
-            </div>`;
+          return `<div class="tia-io-out ${on ? "on" : ""}"><span class="tia-io-led"></span>${t.name}<small>${t.addr}</small></div>`;
         })
         .join("");
 
       return `
-        <div class="fio-bench-light">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div>
-              <h5 class="mb-0 text-primary fw-bold">⚡ Teste Ao Vivo do CLP (Observe os LEDs no CLP 3D!)</h5>
-              <small class="text-secondary">Acione suas entradas mapeadas e valide o Ladder antes de ligar a máquina 3D.</small>
-            </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <button type="button" class="btn btn-sm ${hwOnline ? "btn-success" : "btn-outline-primary"}" data-open-hw>
-                🔌 ${hwOnline ? "Wokwi Online" : "Conectar Wokwi"}
-              </button>
-              <span class="badge ${ide.downloadedOk ? "bg-success" : "bg-warning text-dark"}">
-                ${ide.downloadedOk ? "CPU EM RUN ✓" : "SIMULAÇÃO OFFLINE"}
-              </span>
-            </div>
+        <div class="tia-panel-head">
+          <div>
+            <div class="tia-panel-kicker">PASSO 3 DE 3 • CPU EM RUN</div>
+            <h3 class="tia-panel-title">Testar ao vivo</h3>
           </div>
-
-          <div class="fio-card-box">
-            <div class="small fw-bold text-primary mb-2">1. Acionar Entradas (%I) &amp; Frequência (Hz):</div>
-            <div class="d-flex flex-wrap gap-2 mb-3">${inputBtns}</div>
-            <label class="small fw-bold text-dark">Frequência Simulada: ${ide.simFreq} Hz (Zona segura: 40–50 Hz)</label>
-            <input id="fio-freq" type="range" class="form-range" min="25" max="60" value="${ide.simFreq}" />
-          </div>
-
-          <div class="fio-card-box">
-            <div class="small fw-bold text-success mb-2">2. Saídas / Memórias Resultantes (%Q / %M):</div>
-            <div class="d-flex flex-wrap gap-2">${outLeds}</div>
-          </div>
+          <button type="button" class="tia-panel-close" data-close-panel title="Fechar">✕</button>
         </div>
-      `;
-    }
+        <p class="tia-panel-lead">Acione as entradas e observe os LEDs no CLP 3D.</p>
 
-    // Estrutura persistente montada UMA ÚNICA VEZ (evita destruir/recriar WebGL a cada clique)
-    slot.innerHTML = `
-      <div class="tia-shell">
-        <div id="tia-topbar-host"></div>
-        <div class="tia-two-col">
-          <aside class="tia-plc-hero" id="tia-plc-hero">
-            <div id="tia-plc3d-host"></div>
-            <div id="tia-plc-meta-host"></div>
-          </aside>
-          <section class="tia-work-area" id="tia-work-area"></section>
+        <div class="tia-test-block">
+          <div class="tia-test-label">Entradas (%I)</div>
+          <div class="tia-io-grid">${inputBtns}</div>
         </div>
-      </div>
-      <div id="tia-modal-host"></div>
-    `;
 
-    const topbarHost = document.getElementById("tia-topbar-host");
-    const plcMetaHost = document.getElementById("tia-plc-meta-host");
-    const workAreaHost = document.getElementById("tia-work-area");
-    const modalHost = document.getElementById("tia-modal-host");
-
-    if (Lab.Models3D && Lab.Models3D.mountPlc3D) {
-      const host3d = document.getElementById("tia-plc3d-host");
-      if (host3d) {
-        plc3d = Lab.Models3D.mountPlc3D(host3d, {
-          height: 360,
-          onClickPlc: () => {
-            ide.tagsModalOpen = true;
-            render();
-          }
-        });
-      }
-    }
-
-    function render() {
-      const mappedCnt = mappedTags().length;
-      const diagsHtml = ide.diagnostics
-        .slice(0, 5)
-        .map((d) => `<div class="tia-diag-item ${d.type}">• ${d.msg}</div>`)
-        .join("");
-
-      const miniTags = tags
-        .map((t) => `<span class="tia-tag-mini ${t.addr ? "mapped" : ""}">${t.addr || "??"} ${t.name}</span>`)
-        .join("");
-
-      topbarHost.innerHTML = `
-        <div class="tia-topbar">
-          <div class="tia-step-nav">
-            <strong class="me-2 text-dark">${spec.plcCode}</strong>
-            <button type="button" id="tia-btn-open-tags" class="tia-step-pill ${mappedCnt < tags.length ? "btn-pulse-guide" : ""}">
-              1. Tags (%I/%Q) <span class="badge ${mappedCnt === tags.length ? "bg-success" : "bg-warning text-dark"}">${mappedCnt}/${tags.length}</span>
-            </button>
-            <button type="button" class="tia-step-pill ${ide.activeView === "ob1" ? "active" : ""}" data-view="ob1">2. Programar OB1</button>
-            <button type="button" class="tia-step-pill ${ide.activeView === "live" ? "active" : ""}" data-view="live">3. Testar CLP Ao Vivo</button>
+        <div class="tia-test-block">
+          <div class="tia-test-label d-flex justify-content-between">
+            <span>Frequência do inversor</span>
+            <strong class="${safe ? "text-success" : "text-danger"}">${ide.simFreq} Hz</strong>
           </div>
-
-          <div class="tia-actions">
-            <button type="button" id="tia-btn-compile" class="tia-btn compile">⚙ Compilar</button>
-            <button type="button" id="tia-btn-download" class="tia-btn download ${ide.compiledOk && !ide.downloadedOk ? "btn-pulse-guide" : ""}">⬇ Download p/ CLP</button>
-            <button type="button" id="tia-btn-upload" class="tia-btn upload">⬆ Upload</button>
-            <button type="button" id="tia-btn-finish" class="btn btn-success btn-sm fw-bold ${ide.downloadedOk ? "btn-pulse-guide" : ""}" ${
-              ide.downloadedOk ? "" : "disabled"
-            }>🚀 Ir p/ Fábrica 3D →</button>
-          </div>
+          <input id="fio-freq" type="range" class="form-range" min="25" max="60" value="${ide.simFreq}" />
+          <div class="small text-secondary">Faixa segura: 40 a 50 Hz</div>
         </div>
-      `;
 
-      plcMetaHost.innerHTML = `
-        <div class="tia-plc-meta-card">
-          <div class="tia-plc-status-row">
-            <span><strong>CPU 1215C</strong> • IP <code>${ide.plcIp}</code></span>
-            <span class="badge ${ide.plcRunning ? "bg-success" : "bg-warning text-dark"}">${ide.plcRunning ? "RUN ✓" : "STOP"}</span>
-          </div>
-          <button type="button" id="tia-plc-cfg-btn" class="btn btn-outline-primary btn-sm fw-bold w-100">
-            ⚙ Configurar Tags (%I/%Q/%M) &amp; IP no CLP
+        <div class="tia-test-block">
+          <div class="tia-test-label">Saídas e memórias (%Q / %M)</div>
+          <div class="tia-io-grid">${outLeds}</div>
+        </div>
+
+        <div class="tia-panel-foot">
+          <button type="button" class="btn btn-sm ${hwOnline ? "btn-success" : "btn-outline-primary"}" data-open-hw>
+            🔌 ${hwOnline ? "Wokwi online" : "Conectar Wokwi"}
           </button>
-          <div class="tia-tag-preview">${miniTags}</div>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-goto-panel="prog">← Programa</button>
         </div>
       `;
+    }
 
-      workAreaHost.innerHTML = `
-        ${ide.activeView === "live" ? renderLiveView() : renderOb1View()}
-        <div class="tia-diagnostics">
-          <strong class="text-primary">Diagnóstico do Compilador</strong>
-          <div class="tia-diag-list">${diagsHtml}</div>
-        </div>
+    /* ---------- Render geral (sem tocar no WebGL) ---------- */
+    function render() {
+      const step = currentStep();
+      if (plc3d) {
+        const stateOf = (id) => {
+          const done = id === "tags" ? allTagsMapped() : id === "prog" ? ide.downloadedOk : false;
+          if (ide.panel === id) return "active";
+          if (!isUnlocked(id)) return "locked";
+          if (id === step && !(id === "test" && ide.panel)) return "current";
+          return done ? "done" : "open";
+        };
+        plc3d.setHotspots({ tags: stateOf("tags"), prog: stateOf("prog"), test: stateOf("test") });
+        plc3d.setInset(ide.panel ? PANEL_W + 40 : 0);
+      }
+
+      pillEl.innerHTML = `
+        <span class="tia-pill-dot ${ide.plcRunning ? "run" : "stop"}"></span>
+        CPU 1215C • ${ide.plcIp} • <strong>${ide.plcRunning ? "RUN" : "STOP"}</strong>
       `;
+      pillEl.classList.toggle("shifted", !!ide.panel);
 
-      modalHost.innerHTML = renderTagsModal();
+      finishBtn.classList.toggle("hidden", !ide.downloadedOk);
+      finishBtn.classList.toggle("btn-pulse-guide", ide.downloadedOk);
+      finishBtn.classList.toggle("shifted", !!ide.panel);
+
+      if (ide.panel) {
+        panelEl.classList.remove("hidden");
+        panelEl.dataset.panel = ide.panel;
+        panelEl.innerHTML =
+          ide.panel === "tags" ? renderTagsPanel() : ide.panel === "prog" ? renderProgPanel() : renderTestPanel();
+      } else {
+        panelEl.classList.add("hidden");
+        panelEl.innerHTML = "";
+      }
 
       updatePlc3DLeds();
       bindEvents();
     }
 
     function bindEvents() {
-      slot.querySelectorAll("[data-view]").forEach((b) => {
-        b.onclick = () => {
-          ide.activeView = b.dataset.view;
-          render();
-        };
-      });
+      panelEl.querySelectorAll("[data-close-panel]").forEach((b) => (b.onclick = closePanel));
+      panelEl.querySelectorAll("[data-goto-panel]").forEach((b) => (b.onclick = () => openPanel(b.dataset.gotoPanel)));
 
-      const openTagsFn = () => {
-        ide.tagsModalOpen = true;
-        render();
-      };
-      const btnOpenTop = document.getElementById("tia-btn-open-tags");
-      const btnOpenPlc = document.getElementById("tia-plc-cfg-btn");
-      const btnOpenInline = document.getElementById("btn-inline-open-tags");
-      if (btnOpenTop) btnOpenTop.onclick = openTagsFn;
-      if (btnOpenPlc) btnOpenPlc.onclick = openTagsFn;
-      if (btnOpenInline) btnOpenInline.onclick = openTagsFn;
-
-      document.getElementById("tia-btn-compile").onclick = compileProject;
-      document.getElementById("tia-btn-download").onclick = downloadToPlc;
-      document.getElementById("tia-btn-upload").onclick = uploadFromPlc;
-      document.getElementById("tia-btn-finish").onclick = () => {
-        if (ide.downloadedOk) ctx.complete(90, spec.completeModalHtml);
-      };
-
-      // Modal Tags events
-      const closeModalBtn = document.getElementById("btn-close-tags");
-      const applyTagsBtn = document.getElementById("btn-apply-tags");
-      const backdrop = document.getElementById("tia-tags-backdrop");
-      if (closeModalBtn) closeModalBtn.onclick = () => { ide.tagsModalOpen = false; render(); };
-      if (applyTagsBtn) applyTagsBtn.onclick = () => { ide.tagsModalOpen = false; ide.activeView = "ob1"; render(); };
-      if (backdrop) {
-        backdrop.onclick = (e) => {
-          if (e.target === backdrop) { ide.tagsModalOpen = false; render(); }
-        };
-      }
-
-      slot.querySelectorAll(".tag-addr-sel").forEach((sel) => {
+      // Tags
+      panelEl.querySelectorAll(".tag-addr-sel").forEach((sel) => {
         sel.onchange = (e) => {
           const t = tagByKey(e.target.dataset.tagKey);
           if (t) t.addr = e.target.value;
@@ -628,7 +604,20 @@
           render();
         };
       });
-
+      const applyTagsBtn = document.getElementById("btn-apply-tags");
+      if (applyTagsBtn) {
+        applyTagsBtn.onclick = () => {
+          ide.panel = null;
+          ctx.setDialogue({
+            speaker: "matheus",
+            mood: "vibrando",
+            role: "Professor de Informática",
+            text: "Tags prontas! Agora clique no ponto 2, no topo do CLP, para programar.",
+            autoHideMs: 6000
+          });
+          render();
+        };
+      }
       const btnAddMem = document.getElementById("btn-add-mem");
       if (btnAddMem) {
         btnAddMem.onclick = () => {
@@ -637,36 +626,49 @@
             key: `mem_user_${memCount}`,
             kind: "M",
             name: `Aux_Memoria_${memCount}`,
-            hardwareNote: "Memória interna auxiliar criada pelo aluno",
+            hardwareNote: "Memória interna criada por você",
             addr: ""
           });
           render();
         };
       }
-
       const ipEl = document.getElementById("inp-plc-ip");
-      if (ipEl) ipEl.onchange = (e) => { ide.plcIp = e.target.value; };
+      if (ipEl) ipEl.onchange = (e) => (ide.plcIp = e.target.value);
       const subEl = document.getElementById("inp-plc-sub");
-      if (subEl) subEl.onchange = (e) => { ide.plcSubnet = e.target.value; };
+      if (subEl) subEl.onchange = (e) => (ide.plcSubnet = e.target.value);
 
-      // OB1 Ladder events
-      slot.querySelectorAll("[data-add]").forEach((b) => {
+      // Programa
+      const btnCompile = document.getElementById("tia-btn-compile");
+      if (btnCompile) btnCompile.onclick = compileProject;
+      const btnDownload = document.getElementById("tia-btn-download");
+      if (btnDownload) btnDownload.onclick = downloadToPlc;
+      const btnUpload = document.getElementById("tia-btn-upload");
+      if (btnUpload) btnUpload.onclick = uploadFromPlc;
+      const btnHint = document.getElementById("tia-btn-hint");
+      if (btnHint) {
+        btnHint.onclick = () => {
+          ide.showHint = !ide.showHint;
+          render();
+        };
+      }
+
+      panelEl.querySelectorAll("[data-add]").forEach((b) => {
         b.onclick = () => {
           const [kind, op] = b.dataset.add.split(":");
           addBlockToNet(kind, op);
         };
       });
-      slot.querySelectorAll("[data-toggle-branch]").forEach((b) => {
+      panelEl.querySelectorAll("[data-toggle-branch]").forEach((b) => {
         b.onclick = () => {
           ide.branchInsertMode = !ide.branchInsertMode;
-          ide.activeView = "ob1";
           render();
         };
       });
-      slot.querySelectorAll("[data-net-idx]").forEach((b) => {
+      panelEl.querySelectorAll("[data-net-idx]").forEach((b) => {
         b.onclick = () => {
           ide.activeNetIdx = Number(b.dataset.netIdx);
           ide.branchInsertMode = false;
+          ide.showHint = false;
           render();
         };
       });
@@ -684,40 +686,70 @@
       }
 
       const net = ide.networks[ide.activeNetIdx];
-      slot.querySelectorAll("[data-bind-branch]").forEach((sel) => {
-        sel.onchange = (e) => { net.branch[Number(e.target.dataset.bindBranch)].tagKey = e.target.value; ide.compiledOk = false; render(); };
+      const dirty = () => {
+        ide.compiledOk = false;
+        render();
+      };
+      panelEl.querySelectorAll("[data-bind-branch]").forEach((sel) => {
+        sel.onchange = (e) => {
+          net.branch[Number(e.target.dataset.bindBranch)].tagKey = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-del-branch]").forEach((b) => {
-        b.onclick = () => { net.branch.splice(Number(b.dataset.delBranch), 1); ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-del-branch]").forEach((b) => {
+        b.onclick = () => {
+          net.branch.splice(Number(b.dataset.delBranch), 1);
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-bind-series]").forEach((sel) => {
-        sel.onchange = (e) => { net.series[Number(e.target.dataset.bindSeries)].tagKey = e.target.value; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-bind-series]").forEach((sel) => {
+        sel.onchange = (e) => {
+          net.series[Number(e.target.dataset.bindSeries)].tagKey = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-del-series]").forEach((b) => {
-        b.onclick = () => { net.series.splice(Number(b.dataset.delSeries), 1); ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-del-series]").forEach((b) => {
+        b.onclick = () => {
+          net.series.splice(Number(b.dataset.delSeries), 1);
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-cmp-min]").forEach((s) => {
-        s.onchange = (e) => { net.series[Number(e.target.dataset.cmpMin)].minHz = e.target.value; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-cmp-min]").forEach((s) => {
+        s.onchange = (e) => {
+          net.series[Number(e.target.dataset.cmpMin)].minHz = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-cmp-op]").forEach((s) => {
-        s.onchange = (e) => { net.series[Number(e.target.dataset.cmpOp)].op = e.target.value; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-cmp-op]").forEach((s) => {
+        s.onchange = (e) => {
+          net.series[Number(e.target.dataset.cmpOp)].op = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-cmp-max]").forEach((s) => {
-        s.onchange = (e) => { net.series[Number(e.target.dataset.cmpMax)].maxHz = e.target.value; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-cmp-max]").forEach((s) => {
+        s.onchange = (e) => {
+          net.series[Number(e.target.dataset.cmpMax)].maxHz = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-bind-coil]").forEach((sel) => {
-        sel.onchange = (e) => { net.coil.tagKey = e.target.value; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-bind-coil]").forEach((sel) => {
+        sel.onchange = (e) => {
+          net.coil.tagKey = e.target.value;
+          dirty();
+        };
       });
-      slot.querySelectorAll("[data-del-coil]").forEach((b) => {
-        b.onclick = () => { net.coil = null; ide.compiledOk = false; render(); };
+      panelEl.querySelectorAll("[data-del-coil]").forEach((b) => {
+        b.onclick = () => {
+          net.coil = null;
+          dirty();
+        };
       });
 
-      // Live Bench events
-      slot.querySelectorAll(".fio-toggle-in").forEach((b) => {
+      // Teste ao vivo
+      panelEl.querySelectorAll(".fio-toggle-in").forEach((b) => {
         b.onclick = () => {
           const k = b.dataset.inKey;
           ide.simInputs[k] = !ide.simInputs[k];
-          evalLiveScan();
           render();
         };
       });
@@ -726,10 +758,20 @@
         fioFreq.oninput = (e) => {
           ide.simFreq = Number(e.target.value);
           evalLiveScan();
-          render();
+          const lbl = panelEl.querySelector(".tia-test-label strong");
+          if (lbl) {
+            const safe = ide.simFreq >= 40 && ide.simFreq <= 50;
+            lbl.textContent = `${ide.simFreq} Hz`;
+            lbl.className = safe ? "text-success" : "text-danger";
+          }
         };
+        fioFreq.onchange = () => render();
       }
     }
+
+    finishBtn.onclick = () => {
+      if (ide.downloadedOk) ctx.complete(90, spec.completeModalHtml);
+    };
 
     const hwOffs = [];
     if (Lab.Hardware && Lab.Hardware.on) {
@@ -737,15 +779,15 @@
         Lab.Hardware.on("freq", (hz) => {
           ide.simFreq = hz;
           evalLiveScan();
-          if (ide.activeView === "live") render();
+          if (ide.panel === "test") render();
         }),
         Lab.Hardware.on("estop", (v) => {
           if (tagByKey("nr12")) ide.simInputs.nr12 = v === 0;
           evalLiveScan();
-          if (ide.activeView === "live") render();
+          if (ide.panel === "test") render();
         }),
         Lab.Hardware.on("status", () => {
-          if (ide.activeView === "live") render();
+          if (ide.panel === "test") render();
         })
       );
     }
@@ -758,24 +800,24 @@
     render();
 
     if (ctx.registerTour) {
-      ctx.registerTour("m2_tia_ide_v4", [
+      ctx.registerTour("m2_plc3d_v5", [
         {
-          target: "#tia-plc-hero",
+          target: "#hs-tags",
           speaker: "matheus",
           mood: "apresentando",
-          text: "{nome}, clique no CLP 3D para definir os endereços das entradas (%I) e saídas (%Q)."
+          text: "{nome}, comece pelo ponto 1: ligue cada botão e sensor a um borne do CLP."
         },
         {
-          target: "#tia-work-area",
+          target: "#hs-prog",
           speaker: "matheus",
           mood: "apresentando",
-          text: "Depois, monte a lógica clicando nos contatos NA, NF, Selo e Bobina aqui."
+          text: "No ponto 2 você monta a lógica Ladder. Use o 💡 Dica se travar."
         },
         {
-          target: "#tia-btn-download",
+          target: "#hs-test",
           speaker: "matheus",
           mood: "vibrando",
-          text: "Compile e clique em Download para colocar o CLP em RUN e liberar a Fábrica 3D!"
+          text: "Depois do Download, o ponto 3 libera o teste ao vivo com os LEDs do CLP."
         }
       ]);
     }

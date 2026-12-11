@@ -1231,11 +1231,14 @@
      2. MODELO 3D INTERATIVO DO CLP CPU 1215C EM FUNDO BRANCO (MISSÃO 2)
      ========================================================================= */
   function mountPlc3D(containerEl, opts = {}) {
-    const heightPx = opts.height || 390;
+    const isFill = !!opts.fill;
+    let insetRight = opts.insetRight || 0;
+    let heightPx = isFill ? Math.max(360, containerEl.clientHeight || global.innerHeight - 56) : opts.height || 390;
+    const hotspotDefs = opts.hotspots || [];
     containerEl.innerHTML = "";
 
     const wrap = document.createElement("div");
-    wrap.className = "viewport-3d-wrap plc3d-studio";
+    wrap.className = "viewport-3d-wrap plc3d-studio" + (isFill ? " fill-3d" : "");
     wrap.innerHTML = `
       <div class="viewport-3d-hud">
         <div class="hud3d-left">
@@ -1244,35 +1247,67 @@
         </div>
         <button type="button" id="plc3d-reset" class="hud3d-reset-btn" title="Centralizar CLP">↺ Centralizar</button>
       </div>
-      <div id="plc3d-hover" class="hud3d-hover hidden">Clique para abrir Configurador de Tags &amp; IP</div>
+      <div id="plc3d-hover" class="hud3d-hover hidden">Clique no CLP para abrir o próximo passo</div>
+      <div class="plc-hotspot-layer">
+        ${hotspotDefs
+          .map(
+            (hs, i) => `<button type="button" id="hs-${hs.id}" class="plc-hotspot locked" data-hs="${hs.id}">
+              <span class="hs-num">${i + 1}</span><span class="hs-label">${hs.label}</span>
+            </button>`
+          )
+          .join("")}
+      </div>
     `;
     containerEl.appendChild(wrap);
 
-    const setup = createRenderer(containerEl, heightPx, 0xffffff, false);
+    const hsEls = hotspotDefs.map((hs) => wrap.querySelector(`#hs-${hs.id}`));
+    hsEls.forEach((el) => {
+      if (!el) return;
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (opts.onHotspot) opts.onHotspot(el.dataset.hs);
+      });
+    });
+
+    const setup = createRenderer(containerEl, heightPx, isFill ? 0xeef2f7 : 0xffffff, false);
     if (!setup) {
       containerEl.innerHTML = `<div class="p-3 text-center text-secondary small">CLP 3D indisponível</div>`;
-      return { setLeds() {}, dispose() {} };
+      return { setLeds() {}, setHotspots() {}, setInset() {}, dispose() {} };
     }
 
     const THREE = global.THREE;
     const { renderer, w, h } = setup;
     wrap.insertBefore(renderer.domElement, wrap.firstChild);
     renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = `${heightPx}px`;
+    renderer.domElement.style.height = isFill ? "100%" : `${heightPx}px`;
     renderer.domElement.style.display = "block";
-    renderer.domElement.style.borderRadius = "12px";
+    renderer.domElement.style.borderRadius = isFill ? "0" : "12px";
     renderer.domElement.style.cursor = "grab";
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xffffff);
+    scene.background = new THREE.Color(isFill ? 0xeef2f7 : 0xffffff);
     let rafId = null;
     let disposed = false;
+    let curW = w;
     const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 50);
     let yaw = 0.16;
     let pitch = 0.11;
+    const camR = isFill ? 7.4 : 4.2;
+
+    function applyProjection() {
+      if (insetRight > 0) {
+        camera.aspect = (curW + insetRight) / heightPx;
+        camera.setViewOffset(curW + insetRight, heightPx, insetRight, 0, curW, heightPx);
+      } else {
+        camera.clearViewOffset();
+        camera.aspect = curW / heightPx;
+        camera.updateProjectionMatrix();
+      }
+    }
+    applyProjection();
 
     function updateCam() {
-      const r = 4.2;
+      const r = camR;
       camera.position.set(r * Math.sin(yaw) * Math.cos(pitch), r * Math.sin(pitch) + 0.05, r * Math.cos(yaw) * Math.cos(pitch));
       camera.lookAt(0, 0, 0);
     }
@@ -1297,8 +1332,45 @@
     scene.add(fill);
 
     // Trilho DIN metálico atrás
+    if (isFill) {
+      // Contexto de painel elétrico: placa de montagem, canaletas, fonte 24V e disjuntores
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(8.4, 4.9, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.55, roughness: 0.42 })
+      );
+      plate.position.z = -0.66;
+      scene.add(plate);
+      const ductMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.7 });
+      [1.72, -1.72].forEach((y) => {
+        const duct = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.42, 0.5), ductMat);
+        duct.position.set(0, y, -0.38);
+        scene.add(duct);
+      });
+      const psu = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 1.5, 0.8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.35 })
+      );
+      psu.position.set(-2.35, 0, -0.1);
+      scene.add(psu);
+      const psuLed = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.06, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981 })
+      );
+      psuLed.position.set(-2.35, 0.5, 0.32);
+      scene.add(psuLed);
+      const brkMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+      const brkHandleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      for (let i = 0; i < 3; i++) {
+        const brk = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.2, 0.72), brkMat);
+        brk.position.set(1.95 + i * 0.38, 0, -0.14);
+        scene.add(brk);
+        const hd = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.12), brkHandleMat);
+        hd.position.set(1.95 + i * 0.38, 0.08, 0.26);
+        scene.add(hd);
+      }
+    }
     const dinRail = new THREE.Mesh(
-      new THREE.BoxGeometry(3.6, 0.48, 0.1),
+      new THREE.BoxGeometry(isFill ? 6.2 : 3.6, 0.48, 0.1),
       new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.28 })
     );
     dinRail.position.z = -0.54;
@@ -1421,6 +1493,7 @@
         const dy = e.clientY - ly;
         if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
         yaw -= dx * 0.011;
+        if (isFill) yaw = Math.max(-0.95, Math.min(0.95, yaw));
         pitch = Math.max(-0.45, Math.min(0.55, pitch + dy * 0.01));
         lx = e.clientX;
         ly = e.clientY;
@@ -1451,10 +1524,10 @@
     global.addEventListener("pointerup", up);
 
     const resizeFn = () => {
-      const nw = Math.max(240, containerEl.clientWidth || 380);
-      camera.aspect = nw / heightPx;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, heightPx);
+      curW = Math.max(240, containerEl.clientWidth || 380);
+      if (isFill) heightPx = Math.max(360, containerEl.clientHeight || heightPx);
+      applyProjection();
+      renderer.setSize(curW, heightPx, !isFill);
       requestRender();
     };
     global.addEventListener("resize", resizeFn);
@@ -1467,17 +1540,45 @@
     }
 
     // Renderização 100% sob demanda (0 FPS em repouso, 0% uso de GPU/CPU quando parado!)
+    const projVec = new THREE.Vector3();
+    function placeHotspots() {
+      if (!hotspotDefs.length) return;
+      plcRoot.updateMatrixWorld();
+      hotspotDefs.forEach((hs, i) => {
+        const el = hsEls[i];
+        if (!el) return;
+        projVec.set(hs.anchor[0], hs.anchor[1], hs.anchor[2]).applyMatrix4(plcRoot.matrixWorld).project(camera);
+        const x = (projVec.x * 0.5 + 0.5) * curW;
+        const y = (-projVec.y * 0.5 + 0.5) * heightPx;
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+      });
+    }
     function requestRender() {
       if (disposed || rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        if (!disposed) renderer.render(scene, camera);
+        if (disposed) return;
+        renderer.render(scene, camera);
+        placeHotspots();
       });
     }
     requestRender();
 
     return {
       setLeds,
+      setHotspots(states) {
+        hsEls.forEach((el) => {
+          if (!el) return;
+          const st = states[el.dataset.hs] || "locked";
+          el.className = `plc-hotspot ${st}`;
+          el.disabled = st === "locked";
+        });
+      },
+      setInset(px) {
+        insetRight = px || 0;
+        applyProjection();
+        requestRender();
+      },
       dispose() {
         disposed = true;
         if (rafId) cancelAnimationFrame(rafId);

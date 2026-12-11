@@ -610,8 +610,8 @@
              <div class="board-header"><div><div class="board-title">Missão ${s.activeMission} — ${mission.title}</div></div></div>
            </div>`;
 
-    // Missões 1 e 3 = modelo 3D em tela cheia (limpo). Missão 2 = CLP (Etapa 4).
-    const fullMode = s.activeMission !== 2;
+    // Todas as missões = modelo 3D em tela cheia (limpo)
+    const fullMode = true;
     const navHtml = isDemo
       ? `<div class="mission-top-nav stagger-1">
            <div class="mission-pills">

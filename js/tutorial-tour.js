@@ -193,7 +193,7 @@
       const imgSrc =
         Lab.Sprites && Lab.Sprites.getImageSrc
           ? Lab.Sprites.getImageSrc(speaker, step.mood || "apresentando")
-          : "assets/characters/samuel-apresentando.png";
+          : "assets/characters/samuel-apresentando.webp";
       const isLast = idx === steps.length - 1;
 
       card.innerHTML = `

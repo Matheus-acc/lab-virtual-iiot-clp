@@ -1,18 +1,76 @@
 (function (global) {
   const Lab = (global.LabIIoT = global.LabIIoT || {});
 
+  const LITE_KEY = "lab_lite_3d";
+  const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
+  let threePromise = null;
+
+  function isLiteMode() {
+    try {
+      return localStorage.getItem(LITE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function setLiteMode(enabled) {
+    try {
+      if (enabled) localStorage.setItem(LITE_KEY, "1");
+      else localStorage.removeItem(LITE_KEY);
+    } catch {}
+    return isLiteMode();
+  }
+
+  function toggleLiteMode() {
+    return setLiteMode(!isLiteMode());
+  }
+
+  function ensureThree() {
+    if (typeof global.THREE !== "undefined") return Promise.resolve(global.THREE);
+    if (threePromise) return threePromise;
+    threePromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = THREE_CDN;
+      s.async = true;
+      s.onload = () => resolve(global.THREE);
+      s.onerror = () => {
+        threePromise = null;
+        reject(new Error("THREE_LOAD_FAIL"));
+      };
+      document.head.appendChild(s);
+    });
+    return threePromise;
+  }
+
+  function makeMat(THREE, opts = {}) {
+    if (isLiteMode() || !opts.metalness || opts.metalness < 0.55) {
+      const lambertOpts = {};
+      if (opts.color !== undefined) lambertOpts.color = opts.color;
+      if (opts.emissive !== undefined) lambertOpts.emissive = opts.emissive;
+      if (opts.emissiveIntensity !== undefined) lambertOpts.emissiveIntensity = opts.emissiveIntensity;
+      if (opts.transparent !== undefined) lambertOpts.transparent = opts.transparent;
+      if (opts.opacity !== undefined) lambertOpts.opacity = opts.opacity;
+      if (opts.map !== undefined) lambertOpts.map = opts.map;
+      return new THREE.MeshLambertMaterial(lambertOpts);
+    }
+    return new THREE.MeshStandardMaterial(opts);
+  }
+
   function createRenderer(containerEl, heightPx, bgHex = 0xf4f7fb, enableShadow = true, maxDpr = 1.25) {
     if (typeof global.THREE === "undefined") return null;
     const THREE = global.THREE;
+    const lite = isLiteMode();
+    const useShadow = !lite && !!enableShadow;
+    const capDpr = lite ? 0.85 : maxDpr;
     try {
       const w = Math.max(280, containerEl.clientWidth || 680);
       const h = heightPx || 440;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, maxDpr));
+      const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: false, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, capDpr));
       renderer.setSize(w, h);
       renderer.setClearColor(bgHex, 1);
-      renderer.shadowMap.enabled = !!enableShadow;
-      if (enableShadow) {
+      renderer.shadowMap.enabled = useShadow;
+      if (useShadow) {
         renderer.shadowMap.type = THREE.PCFShadowMap;
       }
       return { renderer, w, h };
@@ -43,6 +101,7 @@
   }
 
   function enableShadows(root) {
+    if (isLiteMode()) return;
     root.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = !obj.material || !obj.material.transparent;
@@ -114,7 +173,7 @@
   /* =========================================================================
      1. MODELO 3D INTERATIVO DA PLANTA EM ESTÚDIO CLARO (MISSÃO 1 e MISSÃO 3)
      ========================================================================= */
-  function mountPlant3D(containerEl, type, opts = {}) {
+  function mountPlant3DInner(containerEl, type, opts = {}) {
     const fill = !!opts.fill;
     const insetRight = opts.insetRight || 0;
     let heightPx = fill ? Math.max(360, containerEl.clientHeight || global.innerHeight - 56) : opts.height || 460;
@@ -238,7 +297,7 @@
     // Chão claro compacto + grade enxuta ao redor da plataforma industrial
     const floorMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xeaf0f7, roughness: 0.9, metalness: 0.05 })
+      makeMat(THREE, { color: 0xeaf0f7, roughness: 0.9, metalness: 0.05 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
@@ -250,7 +309,7 @@
 
     const basePlate = new THREE.Mesh(
       new THREE.BoxGeometry(7.6, 0.14, 4.4),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.65, metalness: 0.2 })
+      makeMat(THREE, { color: 0xcbd5e1, roughness: 0.65, metalness: 0.2 })
     );
     basePlate.position.set(0.25, 0.07, 0.15);
     basePlate.receiveShadow = true;
@@ -258,7 +317,7 @@
 
     const safetyTrim = new THREE.Mesh(
       new THREE.BoxGeometry(7.72, 0.04, 4.52),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 })
+      makeMat(THREE, { color: 0xfacc15, roughness: 0.45 })
     );
     safetyTrim.position.set(0.25, 0.02, 0.15);
     scene.add(safetyTrim);
@@ -268,25 +327,25 @@
     b0Group.position.set(-2.55, 0.14, 1.35);
     const ped = new THREE.Mesh(
       new THREE.CylinderGeometry(0.11, 0.15, 0.92, 16),
-      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.45, roughness: 0.4 })
+      makeMat(THREE, { color: 0x475569, metalness: 0.45, roughness: 0.4 })
     );
     ped.position.y = 0.46;
     b0Group.add(ped);
     const yellowBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.16, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
+      makeMat(THREE, { color: 0xfacc15, roughness: 0.35 })
     );
     yellowBox.position.y = 0.96;
     b0Group.add(yellowBox);
     const collar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.04, 18),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+      makeMat(THREE, { color: 0x0f172a })
     );
     collar.position.y = 1.05;
     b0Group.add(collar);
     const b0Head = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.12, 0.13, 20),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
+      makeMat(THREE, { color: 0xef4444, roughness: 0.3 })
     );
     b0Head.position.y = 1.1;
     b0Group.add(b0Head);
@@ -298,19 +357,19 @@
     cabGroup.position.set(-1.75, 0.14, -1.05);
     const cabBody = new THREE.Mesh(
       new THREE.BoxGeometry(2.15, 1.95, 0.68),
-      new THREE.MeshStandardMaterial({ color: 0xdbe2ea, metalness: 0.25, roughness: 0.45 })
+      makeMat(THREE, { color: 0xdbe2ea, metalness: 0.25, roughness: 0.45 })
     );
     cabBody.position.y = 0.98;
     cabGroup.add(cabBody);
     const cabDoor = new THREE.Mesh(
       new THREE.BoxGeometry(1.98, 1.76, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4 })
+      makeMat(THREE, { color: 0xe5e7eb, roughness: 0.4 })
     );
     cabDoor.position.set(0, 0.98, 0.35);
     cabGroup.add(cabDoor);
     const cabTopBand = new THREE.Mesh(
       new THREE.BoxGeometry(2.15, 0.14, 0.7),
-      new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 })
+      makeMat(THREE, { color: 0x1d4ed8, roughness: 0.35 })
     );
     cabTopBand.position.y = 1.9;
     cabGroup.add(cabTopBand);
@@ -319,7 +378,7 @@
     // Torre Andon 3D sobre o quadro
     const andonPole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.035, 0.045, 0.45, 12),
-      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })
+      makeMat(THREE, { color: 0x94a3b8, metalness: 0.8 })
     );
     andonPole.position.set(-2.5, 2.3, -1.05);
     scene.add(andonPole);
@@ -354,7 +413,7 @@
     relayGroup.add(relayLed);
     const blueBtn = new THREE.Mesh(
       new THREE.CylinderGeometry(0.08, 0.08, 0.08, 16),
-      new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8 })
+      makeMat(THREE, { color: 0x2563eb, emissive: 0x1d4ed8 })
     );
     blueBtn.rotation.x = Math.PI / 2;
     blueBtn.position.set(0, -0.1, 0.08);
@@ -407,7 +466,7 @@
       // Estrutura alumínio extrudado da esteira
       const frame = new THREE.Mesh(
         new THREE.BoxGeometry(3.6, 0.24, 1.24),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.35 })
+        makeMat(THREE, { color: 0x94a3b8, metalness: 0.65, roughness: 0.35 })
       );
       frame.position.set(1.25, 0.88, 0.35);
       scene.add(frame);
@@ -416,7 +475,7 @@
       [-0.24, 0.94].forEach((gz) => {
         const rail = new THREE.Mesh(
           new THREE.BoxGeometry(3.55, 0.12, 0.05),
-          new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5 })
+          makeMat(THREE, { color: 0x475569, metalness: 0.5 })
         );
         rail.position.set(1.25, 1.07, gz);
         scene.add(rail);
@@ -440,7 +499,7 @@
       // Tapete escuro da esteira
       const beltTop = new THREE.Mesh(
         new THREE.BoxGeometry(3.45, 0.08, 1.04),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        makeMat(THREE, { color: 0x1e293b, roughness: 0.85 })
       );
       beltTop.position.set(1.25, 1.03, 0.35);
       scene.add(beltTop);
@@ -461,13 +520,13 @@
         g.position.set(rx, 0.96, 0.35);
         const drum = new THREE.Mesh(
           new THREE.CylinderGeometry(0.12, 0.12, 1.12, 18),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+          makeMat(THREE, { color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
         );
         drum.rotation.x = Math.PI / 2;
         g.add(drum);
         const stripe = new THREE.Mesh(
           new THREE.BoxGeometry(0.26, 0.04, 1.16),
-          new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+          makeMat(THREE, { color: 0x0284c7 })
         );
         g.add(stripe);
         scene.add(g);
@@ -479,7 +538,7 @@
       // Motor WEG azul acoplado com aletas e ventoinha
       const convMotor = new THREE.Mesh(
         new THREE.CylinderGeometry(0.24, 0.24, 0.56, 20),
-        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.45, roughness: 0.35 })
+        makeMat(THREE, { color: 0x1d4ed8, metalness: 0.45, roughness: 0.35 })
       );
       convMotor.rotation.x = Math.PI / 2;
       convMotor.position.set(-0.48, 0.96, 1.24);
@@ -488,7 +547,7 @@
       for (let f = -2; f <= 2; f++) {
         const fin = new THREE.Mesh(
           new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20),
-          new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.5 })
+          makeMat(THREE, { color: 0x2563eb, metalness: 0.5 })
         );
         fin.rotation.x = Math.PI / 2;
         fin.position.set(-0.48, 0.96, 1.24 + f * 0.085);
@@ -511,7 +570,7 @@
       // Sensor indutivo dourado S1
       const s1Body = new THREE.Mesh(
         new THREE.CylinderGeometry(0.06, 0.06, 0.28, 16),
-        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.25 })
+        makeMat(THREE, { color: 0xd97706, metalness: 0.75, roughness: 0.25 })
       );
       s1Body.position.set(0.95, 1.54, 0.35);
       scene.add(s1Body);
@@ -523,7 +582,7 @@
       // Pistão desviador Y1
       const y1Barrel = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.08, 0.48, 16),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 })
+        makeMat(THREE, { color: 0x64748b, metalness: 0.7 })
       );
       y1Barrel.rotation.x = Math.PI / 2;
       y1Barrel.position.set(1.65, 1.24, -0.36);
@@ -532,14 +591,14 @@
       pusherRodGroup.position.set(1.65, 1.22, -0.1);
       const rod = new THREE.Mesh(
         new THREE.CylinderGeometry(0.032, 0.032, 0.55, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9 })
+        makeMat(THREE, { color: 0xf8fafc, metalness: 0.9 })
       );
       rod.rotation.x = Math.PI / 2;
       rod.position.z = 0.22;
       pusherRodGroup.add(rod);
       const pad = new THREE.Mesh(
         new THREE.BoxGeometry(0.38, 0.18, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 })
+        makeMat(THREE, { color: 0xf97316, roughness: 0.35 })
       );
       pad.position.z = 0.48;
       pusherRodGroup.add(pad);
@@ -548,14 +607,14 @@
       // Caixas coletoras (Aço à frente, Polímeros no fim)
       const metalBin = new THREE.Mesh(
         new THREE.BoxGeometry(1.05, 0.45, 0.85),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })
+        makeMat(THREE, { color: 0x0284c7, roughness: 0.5 })
       );
       metalBin.position.set(1.65, 0.36, 1.55);
       scene.add(metalBin);
 
       const polyBin = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.55, 1.15),
-        new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.5 })
+        makeMat(THREE, { color: 0x059669, roughness: 0.5 })
       );
       polyBin.position.set(3.42, 0.41, 0.35);
       scene.add(polyBin);
@@ -563,7 +622,7 @@
       // Proteção Acrílica S_NR12 com moldura amarela, alça e LED de trava (clicável em Missão 1)
       const guardPanel = new THREE.Mesh(
         new THREE.BoxGeometry(1.42, 0.68, 1.18),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, roughness: 0.15 })
+        makeMat(THREE, { color: 0x38bdf8, transparent: true, opacity: 0.36, roughness: 0.15 })
       );
       fieldGroup.add(guardPanel);
       const frameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 });
@@ -575,7 +634,7 @@
       fieldGroup.add(guardBotFrame);
       const guardHandle = new THREE.Mesh(
         new THREE.BoxGeometry(0.46, 0.06, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7 })
+        makeMat(THREE, { color: 0x1e293b, metalness: 0.7 })
       );
       guardHandle.position.set(0, 0.42, 0.56);
       fieldGroup.add(guardHandle);
@@ -593,7 +652,7 @@
         for (let i = 0; i < 6; i++) {
           const m = new THREE.Mesh(
             new THREE.BoxGeometry(0.32, 0.26, 0.32),
-            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 })
+            makeMat(THREE, { color: 0x94a3b8, metalness: 0.7, roughness: 0.25 })
           );
           m.visible = false;
           m.castShadow = true;
@@ -607,7 +666,7 @@
         scene.add(b1);
         const b2 = new THREE.Mesh(
           new THREE.BoxGeometry(0.34, 0.28, 0.34),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+          makeMat(THREE, { color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
         );
         b2.position.set(1.25, 1.22, 0.35);
         scene.add(b2);
@@ -616,14 +675,14 @@
       // Base de ferro + Motor Trifásico WEG detalhado + Polia + CCM Aberto (K1 / K2 / FT1)
       const motorSkid = new THREE.Mesh(
         new THREE.BoxGeometry(2.1, 0.18, 1.35),
-        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.45 })
+        makeMat(THREE, { color: 0x475569, metalness: 0.45 })
       );
       motorSkid.position.set(1.45, 0.23, 0.55);
       scene.add(motorSkid);
 
       const stator = new THREE.Mesh(
         new THREE.CylinderGeometry(0.62, 0.62, 1.38, 28),
-        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.5, roughness: 0.3 })
+        makeMat(THREE, { color: 0x1d4ed8, metalness: 0.5, roughness: 0.3 })
       );
       stator.rotation.z = Math.PI / 2;
       stator.position.set(1.38, 0.96, 0.55);
@@ -632,7 +691,7 @@
       for (let i = -3; i <= 3; i++) {
         const fin = new THREE.Mesh(
           new THREE.CylinderGeometry(0.68, 0.68, 0.045, 28),
-          new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.55 })
+          makeMat(THREE, { color: 0x2563eb, metalness: 0.55 })
         );
         fin.rotation.z = Math.PI / 2;
         fin.position.set(1.38 + i * 0.18, 0.96, 0.55);
@@ -647,7 +706,7 @@
       // Eixo + Polia com faixa amarela de referência visual de giro
       const shaft = new THREE.Mesh(
         new THREE.CylinderGeometry(0.12, 0.12, 0.65, 18),
-        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.9, roughness: 0.18 })
+        makeMat(THREE, { color: 0xf1f5f9, metalness: 0.9, roughness: 0.18 })
       );
       shaft.rotation.z = Math.PI / 2;
       shaft.position.set(2.35, 0.96, 0.55);
@@ -657,18 +716,18 @@
       motorPulley.position.set(2.62, 0.96, 0.55);
       const wheel = new THREE.Mesh(
         new THREE.CylinderGeometry(0.36, 0.36, 0.18, 24),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.3 })
+        makeMat(THREE, { color: 0x334155, metalness: 0.75, roughness: 0.3 })
       );
       wheel.rotation.z = Math.PI / 2;
       motorPulley.add(wheel);
       const refBar = new THREE.Mesh(
         new THREE.BoxGeometry(0.21, 0.68, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 })
+        makeMat(THREE, { color: 0xfacc15, roughness: 0.3 })
       );
       motorPulley.add(refBar);
       const refDot = new THREE.Mesh(
         new THREE.SphereGeometry(0.08, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+        makeMat(THREE, { color: 0xef4444 })
       );
       refDot.position.set(0.1, 0.25, 0);
       motorPulley.add(refDot);
@@ -677,7 +736,7 @@
       // Painel CCM 380V ao lado com Contatores K1, K2 e Relé FT1
       const ccmBack = new THREE.Mesh(
         new THREE.BoxGeometry(2.1, 1.45, 0.26),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 })
+        makeMat(THREE, { color: 0xe2e8f0, roughness: 0.45 })
       );
       ccmBack.position.set(1.38, 1.0, -1.05);
       scene.add(ccmBack);
@@ -718,7 +777,7 @@
       // Relé Térmico FT1 (clicável na Missão 1)
       const ft1Box = new THREE.Mesh(
         new THREE.BoxGeometry(0.54, 0.62, 0.34),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        makeMat(THREE, { color: 0x1e293b, roughness: 0.4 })
       );
       ft1Box.position.set(2.12, 0.92, -0.78);
       fieldGroup.add(ft1Box);
@@ -735,21 +794,21 @@
       // type === "tank": Tanque TQ-02 Inox + Acrílico + LSL/LSH + Bomba P1 + V_SUC + XV1
       const tankBase = new THREE.Mesh(
         new THREE.CylinderGeometry(1.04, 1.08, 0.22, 28),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.35 })
+        makeMat(THREE, { color: 0x64748b, metalness: 0.6, roughness: 0.35 })
       );
       tankBase.position.set(1.75, 0.25, -0.15);
       scene.add(tankBase);
 
       const tankTopCap = new THREE.Mesh(
         new THREE.CylinderGeometry(1.02, 1.02, 0.12, 28),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.25 })
+        makeMat(THREE, { color: 0x94a3b8, metalness: 0.75, roughness: 0.25 })
       );
       tankTopCap.position.set(1.75, 2.38, -0.15);
       scene.add(tankTopCap);
 
       const tankShell = new THREE.Mesh(
         new THREE.CylinderGeometry(0.98, 0.98, 2.02, 28),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.24, roughness: 0.15 })
+        makeMat(THREE, { color: 0xbae6fd, transparent: true, opacity: 0.24, roughness: 0.15 })
       );
       tankShell.position.set(1.75, 1.35, -0.15);
       scene.add(tankShell);
@@ -790,7 +849,7 @@
       // Bomba P1 com rotor visível
       const pump = new THREE.Mesh(
         new THREE.CylinderGeometry(0.34, 0.34, 0.42, 22),
-        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.45 })
+        makeMat(THREE, { color: 0x1d4ed8, metalness: 0.45 })
       );
       pump.rotation.x = Math.PI / 2;
       pump.position.set(1.25, 0.48, 0.95);
@@ -1249,7 +1308,7 @@
   /* =========================================================================
      2. MODELO 3D INTERATIVO DO CLP CPU 1215C EM FUNDO BRANCO (MISSÃO 2)
      ========================================================================= */
-  function mountPlc3D(containerEl, opts = {}) {
+  function mountPlc3DInner(containerEl, opts = {}) {
     const isFill = !!opts.fill;
     let insetRight = opts.insetRight || 0;
     let heightPx = isFill ? Math.max(360, containerEl.clientHeight || global.innerHeight - 56) : opts.height || 390;
@@ -1355,7 +1414,7 @@
       // Contexto de painel elétrico: placa de montagem, canaletas, fonte 24V e disjuntores
       const plate = new THREE.Mesh(
         new THREE.BoxGeometry(8.4, 4.9, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.55, roughness: 0.42 })
+        makeMat(THREE, { color: 0xd8dee6, metalness: 0.55, roughness: 0.42 })
       );
       plate.position.z = -0.66;
       scene.add(plate);
@@ -1367,13 +1426,13 @@
       });
       const psu = new THREE.Mesh(
         new THREE.BoxGeometry(0.95, 1.5, 0.8),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.35 })
+        makeMat(THREE, { color: 0x94a3b8, metalness: 0.5, roughness: 0.35 })
       );
       psu.position.set(-2.35, 0, -0.1);
       scene.add(psu);
       const psuLed = new THREE.Mesh(
         new THREE.BoxGeometry(0.1, 0.06, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981 })
+        makeMat(THREE, { color: 0x10b981, emissive: 0x10b981 })
       );
       psuLed.position.set(-2.35, 0.5, 0.32);
       scene.add(psuLed);
@@ -1390,7 +1449,7 @@
     }
     const dinRail = new THREE.Mesh(
       new THREE.BoxGeometry(isFill ? 6.2 : 3.6, 0.48, 0.1),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.28 })
+      makeMat(THREE, { color: 0xcbd5e1, metalness: 0.78, roughness: 0.28 })
     );
     dinRail.position.z = -0.54;
     scene.add(dinRail);
@@ -1402,7 +1461,7 @@
     // Corpo principal cinza claro Siemens
     const plcBody = new THREE.Mesh(
       new THREE.BoxGeometry(2.48, 1.96, 0.94),
-      new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.42, metalness: 0.15 })
+      makeMat(THREE, { color: 0xd1d5db, roughness: 0.42, metalness: 0.15 })
     );
     plcRoot.add(plcBody);
 
@@ -1612,5 +1671,104 @@
     };
   }
 
-  Lab.Models3D = { mountPlant3D, mountPlc3D };
+  function mountPlant3D(containerEl, type, opts = {}) {
+    if (typeof global.THREE !== "undefined") {
+      return mountPlant3DInner(containerEl, type, opts);
+    }
+    let real = null;
+    let canceled = false;
+    let pendingState = null;
+    let pendingFactory = null;
+    let pendingFocus = null;
+    if (containerEl) {
+      containerEl.innerHTML = `<div class="p-4 text-center text-secondary small">Carregando ambiente 3D...</div>`;
+    }
+    ensureThree()
+      .then(() => {
+        if (canceled || !containerEl) return;
+        real = mountPlant3DInner(containerEl, type, opts);
+        if (pendingState) real.setState(pendingState);
+        if (pendingFactory) real.setFactoryState(pendingFactory);
+        if (pendingFocus) real.focus(pendingFocus);
+      })
+      .catch(() => {
+        if (!canceled && containerEl) {
+          containerEl.innerHTML = `<div class="p-4 text-center text-secondary small">Falha ao carregar motor 3D (verifique a conexão).</div>`;
+        }
+      });
+    return {
+      setState(s) {
+        if (real) real.setState(s);
+        else pendingState = Object.assign(pendingState || {}, s);
+      },
+      setFactoryState(s) {
+        if (real) real.setFactoryState(s);
+        else pendingFactory = Object.assign(pendingFactory || {}, s);
+      },
+      focus(id) {
+        if (real) real.focus(id);
+        else pendingFocus = id;
+      },
+      dispose() {
+        canceled = true;
+        if (real) real.dispose();
+      }
+    };
+  }
+
+  function mountPlc3D(containerEl, opts = {}) {
+    if (typeof global.THREE !== "undefined") {
+      return mountPlc3DInner(containerEl, opts);
+    }
+    let real = null;
+    let canceled = false;
+    let pendingLeds = null;
+    let pendingHotspots = null;
+    let pendingInset = null;
+    if (containerEl) {
+      containerEl.innerHTML = `<div class="p-4 text-center text-secondary small">Carregando CLP 3D...</div>`;
+    }
+    ensureThree()
+      .then(() => {
+        if (canceled || !containerEl) return;
+        real = mountPlc3DInner(containerEl, opts);
+        if (pendingLeds) real.setLeds(pendingLeds);
+        if (pendingHotspots) real.setHotspots(pendingHotspots);
+        if (pendingInset !== null) real.setInset(pendingInset);
+      })
+      .catch(() => {
+        if (!canceled && containerEl) {
+          containerEl.innerHTML = `<div class="p-4 text-center text-secondary small">Falha ao carregar CLP 3D (verifique a conexão).</div>`;
+        }
+      });
+    return {
+      setLeds(l) {
+        if (real) real.setLeds(l);
+        else pendingLeds = l;
+      },
+      setHotspots(h) {
+        if (real) real.setHotspots(h);
+        else pendingHotspots = h;
+      },
+      setInset(px) {
+        if (real) real.setInset(px);
+        else pendingInset = px;
+      },
+      dispose() {
+        canceled = true;
+        if (real) real.dispose();
+      }
+    };
+  }
+
+  Lab.Models3D = {
+    mountPlant3D,
+    mountPlc3D,
+    preload: () => {
+      ensureThree().catch(() => {});
+    },
+    isLiteMode,
+    setLiteMode,
+    toggleLiteMode
+  };
 })(window);

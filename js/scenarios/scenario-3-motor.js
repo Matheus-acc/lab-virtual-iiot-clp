@@ -577,8 +577,8 @@
     subtitle: "Fundamento 2: Intertravamento Cruzado K1 ⊗ K2",
     summary: "Empresa 2 — MetalForça Motores. Programe o intertravamento cruzado para reverter o motor 380V sem curto-circuito.",
     tags: ["3D CCM 380V", "Intertravamento K1/K2", "Relé FT1", "TIA Portal"],
-    scene: "assets/scenes/cap3-motor.jpg",
-    character: "assets/characters/samuel-apresentando.png",
+    scene: "assets/scenes/cap3-motor.webp",
+    character: "assets/characters/samuel-apresentando.webp",
     speech: "Bem-vindo à MetalForça! Semana passada dois contatores fecharam juntos. Hoje você vai blindar a reversão com Intertravamento!",
     lead: "Inspecione o motor 3D, programe o intertravamento cruzado no TIA Portal e teste a reversão.",
     briefing: {

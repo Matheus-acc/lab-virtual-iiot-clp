@@ -108,9 +108,32 @@
     emit("seen", hw.lastSeen);
   }
 
+  const MQTT_CDN = "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
+  let mqttPromise = null;
+
+  function ensureMqtt() {
+    if (typeof global.mqtt !== "undefined") return Promise.resolve(global.mqtt);
+    if (mqttPromise) return mqttPromise;
+    mqttPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = MQTT_CDN;
+      s.async = true;
+      s.onload = () => resolve(global.mqtt);
+      s.onerror = () => {
+        mqttPromise = null;
+        reject(new Error("MQTT_LOAD_FAIL"));
+      };
+      document.head.appendChild(s);
+    });
+    return mqttPromise;
+  }
+
   function connect() {
     if (typeof global.mqtt === "undefined") {
-      setStatus("error", "Biblioteca mqtt.js não carregou (sem internet?).");
+      setStatus("connecting");
+      ensureMqtt()
+        .then(() => connect())
+        .catch(() => setStatus("error", "Biblioteca mqtt.js não carregou (sem internet?)."));
       return;
     }
     if (hw.client) disconnect(true);

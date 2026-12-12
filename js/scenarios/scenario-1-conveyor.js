@@ -687,8 +687,8 @@
     subtitle: "Fundamento 1: Lógica de Selo + Sensor Indutivo",
     summary: "Empresa 1 — LogiTech Minas. Domine a Lógica de Selo para manter a esteira rodando e selecionar peças metálicas.",
     tags: ["3D NR-12", "Lógica de Selo", "TIA Portal", "Sensor Indutivo"],
-    scene: "assets/scenes/cap1-esteira.jpg",
-    character: "assets/characters/samuel-apresentando.png",
+    scene: "assets/scenes/cap1-esteira.webp",
+    character: "assets/characters/samuel-apresentando.webp",
     speech: "Bem-vindo à LogiTech Minas! Aqui vamos treinar o primeiro pilar do CLP: Lógica de Selo com segurança NR-12.",
     lead: "Ambientação 3D da esteira, programação da Lógica de Selo no TIA Portal e teste em campo.",
     briefing: {

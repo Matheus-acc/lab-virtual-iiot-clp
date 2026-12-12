@@ -3,14 +3,14 @@
 
   const CHAR_IMAGES = {
     samuel: {
-      apresentando: "assets/characters/samuel-apresentando.png",
-      decepcionado: "assets/characters/samuel-decepcionado.png",
-      vibrando: "assets/characters/samuel-vibrando.png"
+      apresentando: "assets/characters/samuel-apresentando.webp",
+      decepcionado: "assets/characters/samuel-decepcionado.webp",
+      vibrando: "assets/characters/samuel-vibrando.webp"
     },
     matheus: {
-      apresentando: "assets/characters/matheus-apresentando.png",
-      decepcionado: "assets/characters/matheus-decepcionado.png",
-      vibrando: "assets/characters/matheus-vibrando.png"
+      apresentando: "assets/characters/matheus-apresentando.webp",
+      decepcionado: "assets/characters/matheus-decepcionado.webp",
+      vibrando: "assets/characters/matheus-vibrando.webp"
     }
   };
 

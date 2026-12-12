@@ -116,7 +116,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: url("../assets/scenes/cap1-esteira.jpg") center / cover no-repeat;
+  background: url("../assets/scenes/cap1-esteira.webp") center / cover no-repeat;
   filter: brightness(0.45) contrast(1.08);
   transform: scale(1.03);
 }

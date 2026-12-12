@@ -606,8 +606,8 @@
     subtitle: "Fundamento 3: Processo Completo (Selo + Intertravamento + Comparador)",
     summary: "Empresa 3 — HidraQuímica Industrial. Una todos os conceitos para automatizar o Tanque TQ-02 sem transbordo.",
     tags: ["3D Tanque TQ-02", "Histerese LSL/LSH", "Comparador Hz", "TIA Portal"],
-    scene: "assets/scenes/cap2-tanque.jpg",
-    character: "assets/characters/samuel-apresentando.png",
+    scene: "assets/scenes/cap2-tanque.webp",
+    character: "assets/characters/samuel-apresentando.webp",
     speech: "Chegamos à HidraQuímica! Vamos combinar Selo, Intertravamento e Comparador de frequência no tanque TQ-02!",
     lead: "Alinhe a sucção no tanque 3D, programe as 3 Networks no TIA Portal e opere a planta.",
     briefing: {

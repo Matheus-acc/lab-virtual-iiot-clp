@@ -30,6 +30,13 @@
         : s.currentScreen === "scenario" && sc
         ? `Empresa ${sc.chapter} • ${sc.company || sc.title}`
         : "";
+    const btnLite = $("btn-lite");
+    if (btnLite && Lab.Models3D && Lab.Models3D.isLiteMode) {
+      const lite = Lab.Models3D.isLiteMode();
+      btnLite.textContent = lite ? "⚡ Leve: ON" : "⚡ Modo Leve";
+      btnLite.style.borderColor = lite ? "#10b981" : "";
+      btnLite.style.color = lite ? "#6ee7b7" : "";
+    }
   }
 
   function setFullBleed(enabled) {
@@ -75,7 +82,7 @@
 
     container().innerHTML = `
       <section id="home-stage-el" class="stage home-stage has-scene-bg">
-        ${sceneBg("assets/scenes/cap1-esteira.jpg")}
+        ${sceneBg("assets/scenes/cap1-esteira.webp")}
         <div class="stage-inner">
           <div class="home-copy">
             <div class="brand stagger-1">⚙ <div>SENAI &amp; Informática<small>Trilhas de Futuro • Jornada Técnica Virtual</small></div></div>
@@ -859,7 +866,7 @@
         const pg = pages[pageIdx];
         const isLast = pageIdx === pages.length - 1;
         const spk = pg.speaker || storySpec.speaker || "samuel";
-        const imgSrc = Lab.Sprites && Lab.Sprites.getImageSrc ? Lab.Sprites.getImageSrc(spk, "apresentando") : "assets/characters/samuel-apresentando.png";
+        const imgSrc = Lab.Sprites && Lab.Sprites.getImageSrc ? Lab.Sprites.getImageSrc(spk, "apresentando") : "assets/characters/samuel-apresentando.webp";
         const stepBadge = pages.length > 1 ? ` • ${pageIdx + 1}/${pages.length}` : "";
         wrap.innerHTML = `
           <div class="story-card">
@@ -975,9 +982,19 @@
     runCleanups();
     const s = Lab.State.get();
     updateTopbar();
-    if (s.currentScreen === "chapters") renderChapters();
-    else if (s.currentScreen === "scenario") renderScenario();
-    else renderHome();
+    if (s.currentScreen === "chapters") {
+      if (Lab.Models3D && Lab.Models3D.preload) Lab.Models3D.preload();
+      renderChapters();
+    } else if (s.currentScreen === "scenario") {
+      if (Lab.Models3D && Lab.Models3D.preload) Lab.Models3D.preload();
+      renderScenario();
+    } else {
+      renderHome();
+      const idleFn = global.requestIdleCallback || ((fn) => setTimeout(fn, 1400));
+      idleFn(() => {
+        if (Lab.Models3D && Lab.Models3D.preload) Lab.Models3D.preload();
+      });
+    }
     global.scrollTo(0, 0);
   }
 
@@ -992,6 +1009,14 @@
       inMission = false;
       go("chapters");
     };
+    if ($("btn-lite")) {
+      $("btn-lite").onclick = () => {
+        if (Lab.Models3D && Lab.Models3D.toggleLiteMode) {
+          Lab.Models3D.toggleLiteMode();
+          render();
+        }
+      };
+    }
     $("modal-close").onclick = closeModal;
     $("modal-ok").onclick = closeModal;
     render();

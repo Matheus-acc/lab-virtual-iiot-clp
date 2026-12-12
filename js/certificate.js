@@ -316,8 +316,8 @@
 
       const samMood = isGift ? "vibrando" : cur.moodSam;
       const matMood = isGift ? "vibrando" : cur.moodMat;
-      const samSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("samuel", samMood) : "assets/characters/samuel-vibrando.png";
-      const matSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("matheus", matMood) : "assets/characters/matheus-vibrando.png";
+      const samSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("samuel", samMood) : "assets/characters/samuel-vibrando.webp";
+      const matSrc = Lab.Sprites ? Lab.Sprites.getImageSrc("matheus", matMood) : "assets/characters/matheus-vibrando.webp";
 
       const samCls = isGift ? "celebrating" : cur.speaker === "samuel" ? "speaking" : "listening";
       const matCls = isGift ? "celebrating" : cur.speaker === "matheus" ? "speaking" : "listening";
@@ -345,7 +345,7 @@
             ? `<div class="cine-gift-stage">
                  <div class="cine-gift-popup">
                    <button type="button" id="cer-open-gift" class="cine-gift-btn">
-                     <img src="assets/ui/gift-box.png" alt="Caixa de Presente" class="cine-gift-img" />
+                     <img src="assets/ui/gift-box.webp" alt="Caixa de Presente" class="cine-gift-img" />
                      <span style="font-size:1.15rem;font-weight:900;color:#fde68a">🎁 SEU CERTIFICADO CHEGOU!</span>
                      <span class="btn-gold btn-pulse-guide">Clique no presente para abrir!</span>
                    </button>
